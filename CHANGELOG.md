@@ -1,25 +1,31 @@
 # Changelog
 
-## Unreleased
+## 0.16.0 — a new look for Books, and cleaner Local news and puzzles
 
-- **Horoscopes stay off the front page.** A horoscope, lottery result, almanac or "tonight's
-  sky" item arriving through a news feed such as Entertainment could take one of the front
-  page's headline tiles, lead the paper when there was no local story, or be teased above the
-  masthead. Recurring features like these now never reach the front page, the cover's
-  headlines or Tomorrow's paper; the next news stories take their place.
-
-- **The AI page tells an OpenAI endpoint by its host.** An endpoint was taken for OpenAI's own
-  whenever `api.openai.com` appeared anywhere in it, even in the path of a server on your network.
-  The page now goes by the hostname to say whether text leaves this computer.
-- **Security updates.** The app updater now uses zip 9.0.5, which fixes a critical flaw in
-  how zip files are read (the Windows updater unpacks one), and the test runner moves to vitest
-  4.1.12.
 - **The Books screen looks better.** Bigger covers with depth, headings in a book serif, a
   series' missing books as slim markers in their place (a long run as one "1–5" tile), and an
   empty To send that shows where to drop books.
 - **A scanned PDF is added at once.** Adding one to Books rendered every page before its row
   appeared, about half a minute for a 300-page scan, and the send rendered them again. The row
   now reads the PDF's title and author only; the pages are rendered once, when the book is sent.
+- **Local is about your town.** A Google News search for your place (Local's, and each extra
+  place's) also returned national stories that weren't about it, such as a New York Times story
+  under "New York City", matched only by the outlet's name. Local now keeps a story only when
+  the place appears in its headline or the first sentence of its teaser, with the outlet's name
+  left out. Feeds you add as local, and interest searches, are not filtered.
+- **Horoscopes stay off the front page.** A horoscope, lottery result, almanac or "tonight's
+  sky" item arriving through a news feed such as Entertainment could take one of the front
+  page's headline tiles, lead the paper when there was no local story, or be teased above the
+  masthead. Recurring features like these now never reach the front page, the cover's
+  headlines or Tomorrow's paper; the next news stories take their place.
+- **The daily mini stays clean.** Adult and bodily words, and clues that use them, are kept out
+  of the mini crossword's word list and clues.
+- **The AI page tells an OpenAI endpoint by its host.** An endpoint was taken for OpenAI's own
+  whenever `api.openai.com` appeared anywhere in it, even in the path of a server on your network.
+  The page now goes by the hostname to say whether text leaves this computer.
+- **Security updates.** The app updater now uses zip 9.0.5, which fixes a critical flaw in
+  how zip files are read (the Windows updater unpacks one), and the test runner moves to vitest
+  4.1.12.
 
 ## 0.15.0 — news in your language, and safer servers and fetching
 
