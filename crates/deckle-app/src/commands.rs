@@ -16,6 +16,7 @@ use deckle_core::pipeline::{RunOptions, XRayMode, run_with_progress};
 use deckle_core::previewer;
 use deckle_core::wordwise::{WordWiseOptions, WordWiseSummary};
 use deckle_core::xray::{LlmConfig, XRaySummary};
+use deckle_digest::secret::{self, Keyring, KeyringError};
 use deckle_kfx::convert::CdeType;
 use serde::{Deserialize, Serialize};
 
@@ -833,6 +834,54 @@ pub fn set_illustrations_key_at(file: &Path, key: &str) -> Result<(), String> {
     save_settings_to(file, &s)
 }
 
+/// The settings with the API keys from `keys` (#28). A key an older version left in the file
+/// moves into the keychain and out of the file; with no keychain (Docker) the file keeps it.
+pub fn load_settings_with(file: &Path, keys: &dyn Keyring) -> Settings {
+    let mut s = load_settings_from(file);
+    let mut moved = false;
+    for (field, account) in [
+        (&mut s.llm_api_key, secret::LLM_KEY),
+        (&mut s.illustrations_api_key, secret::ILLUSTRATIONS_KEY),
+    ] {
+        if !field.is_empty() {
+            moved |= keys.set(secret::API_SERVICE, account, field).is_ok();
+        } else if let Ok(Some(k)) = keys.get(secret::API_SERVICE, account) {
+            *field = k.to_string();
+        }
+    }
+    if moved {
+        let _ = save_settings_with(file, &s, keys);
+    }
+    s
+}
+
+/// Saves `s`, its API keys in `keys` (an empty one removes the entry) and blank in the file;
+/// with no keychain (Docker) they are written to the file, as before (#28).
+pub fn save_settings_with(file: &Path, s: &Settings, keys: &dyn Keyring) -> Result<(), String> {
+    let mut on_disk = s.clone();
+    for (field, account) in [
+        (&mut on_disk.llm_api_key, secret::LLM_KEY),
+        (
+            &mut on_disk.illustrations_api_key,
+            secret::ILLUSTRATIONS_KEY,
+        ),
+    ] {
+        let stored = if field.trim().is_empty() {
+            keys.delete(secret::API_SERVICE, account).map(|_| ())
+        } else {
+            keys.set(secret::API_SERVICE, account, field.trim())
+        };
+        match stored {
+            Ok(()) => field.clear(),
+            Err(KeyringError::Unavailable(_)) => {}
+            Err(KeyringError::Failed(e)) => {
+                return Err(format!("The keychain didn't take the API key: {e}"));
+            }
+        }
+    }
+    save_settings_to(file, &on_disk)
+}
+
 /// Chapter recaps, the book summary and the series recap as a run asks for them; `None` when
 /// all are off.
 pub fn extras(settings: &Settings) -> Option<deckle_core::recaps::Extras> {
@@ -1473,7 +1522,7 @@ pub fn plan_books(state: &AppState, books: Vec<RunRequest>, target: RunTarget) -
         .iter()
         .map(|b| (b.id.clone(), b.cde.clone(), b.asin.clone()))
         .collect();
-    let settings = load_settings_from(&state.settings_file);
+    let settings = get_settings(state);
     plan_rows(
         &ids,
         &class,
@@ -1509,15 +1558,18 @@ pub fn previewer_status_at(settings_file: &Path) -> PreviewerStatus {
 /// What the web app gets in place of a saved API key: the key never goes to the browser.
 pub const MASKED_KEY: &str = "••••••••";
 
+/// The settings as the app runs with them, API keys included. Not for the window: that gets
+/// [`get_settings_masked`].
 pub fn get_settings(state: &AppState) -> Settings {
-    load_settings_from(&state.settings_file)
+    load_settings_with(&state.settings_file, &*state.keys)
 }
 
 pub fn set_settings(state: &AppState, settings: Settings) -> Result<(), String> {
-    save_settings_to(&state.settings_file, &settings)
+    save_settings_with(&state.settings_file, &settings, &*state.keys)
 }
 
-/// [`get_settings`] for the web app: a saved key reads as [`MASKED_KEY`].
+/// [`get_settings`] for the window, the desktop's and the web app's: a saved key reads as
+/// [`MASKED_KEY`], so the page never holds it (#28).
 pub fn get_settings_masked(state: &AppState) -> Settings {
     let mask = |k: &mut String| {
         if !k.is_empty() {
@@ -1534,8 +1586,14 @@ pub fn get_settings_masked(state: &AppState) -> Settings {
 /// and the Previewer's location is always the saved one. The server runs that program, so a
 /// browser must not choose it; set it in `settings.json` on the server.
 pub fn set_settings_masked(state: &AppState, mut settings: Settings) -> Result<(), String> {
+    settings.previewer_path = load_settings_from(&state.settings_file).previewer_path;
+    set_settings_keeping_keys(state, settings)
+}
+
+/// [`set_settings`] from the window: a key that comes back as [`MASKED_KEY`] keeps the saved
+/// one. The desktop's save; the web app's goes through [`set_settings_masked`].
+pub fn set_settings_keeping_keys(state: &AppState, mut settings: Settings) -> Result<(), String> {
     let saved = get_settings(state);
-    settings.previewer_path = saved.previewer_path.clone();
     let keep = |k: &mut String, saved: &str| {
         if k == MASKED_KEY {
             *k = saved.to_owned();
@@ -1551,8 +1609,36 @@ pub fn set_settings_masked(state: &AppState, mut settings: Settings) -> Result<(
 
 /// Sets only the cookbook's image key (Book settings), so the other settings can't be lost to a
 /// stale copy in the page.
+/// [`MASKED_KEY`], what the window shows for a saved key, keeps it; the key goes in the
+/// keychain where there is one (#28), else in the settings file.
 pub fn set_illustrations_key(state: &AppState, key: String) -> Result<(), String> {
-    set_illustrations_key_at(&state.settings_file, &key)
+    if key == MASKED_KEY {
+        return Ok(());
+    }
+    let key = key.trim();
+    let stored = if key.is_empty() {
+        state
+            .keys
+            .delete(secret::API_SERVICE, secret::ILLUSTRATIONS_KEY)
+            .map(|_| ())
+    } else {
+        state
+            .keys
+            .set(secret::API_SERVICE, secret::ILLUSTRATIONS_KEY, key)
+    };
+    match stored {
+        // A key an older version left in the file goes with it.
+        Ok(())
+            if !load_settings_from(&state.settings_file)
+                .illustrations_api_key
+                .is_empty() =>
+        {
+            set_illustrations_key_at(&state.settings_file, "")
+        }
+        Ok(()) => Ok(()),
+        Err(KeyringError::Unavailable(_)) => set_illustrations_key_at(&state.settings_file, key),
+        Err(KeyringError::Failed(e)) => Err(format!("The keychain didn't take the API key: {e}")),
+    }
 }
 
 /// Starts the run on its own thread and returns at once: each step is a `book-progress` event,
@@ -1563,7 +1649,7 @@ pub fn run_books(
     books: Vec<RunRequest>,
     target: RunTarget,
 ) -> Result<(), String> {
-    let settings = load_settings_from(&state.settings_file);
+    let settings = get_settings(state);
     let reg = DeviceRegistry::load(&state.devices_file);
     let profile = match &target {
         RunTarget::Device { root } => detect_mass_storage()
@@ -2274,6 +2360,153 @@ mod tests {
         assert_eq!(std::fs::read(&file).unwrap(), b"{ not json");
     }
 
+    fn keyed_state(dir: &Path, keys: deckle_digest::secret::MemoryKeyring) -> AppState {
+        AppState {
+            settings_file: dir.join("settings.json"),
+            devices_file: dir.join("devices.json"),
+            preload: Default::default(),
+            preload_target: Default::default(),
+            start_tab: "books",
+            keys: Box::new(keys),
+        }
+    }
+
+    fn saved_key(state: &AppState, account: &str) -> Option<String> {
+        use deckle_digest::secret::API_SERVICE;
+        state
+            .keys
+            .get(API_SERVICE, account)
+            .unwrap()
+            .map(|k| k.to_string())
+    }
+
+    #[test]
+    fn api_keys_are_kept_in_the_keychain_not_the_settings_file() {
+        // #28: the file is readable by anything with the user's access to the config folder
+        use deckle_digest::secret::{ILLUSTRATIONS_KEY, LLM_KEY, MemoryKeyring};
+        let dir = tempfile::tempdir().unwrap();
+        let state = keyed_state(dir.path(), MemoryKeyring::default());
+        let s = Settings {
+            llm_api_key: "sk-ant-x".into(),
+            illustrations_api_key: "sk-image".into(),
+            cde: "ebok".into(),
+            ..Settings::default()
+        };
+        set_settings(&state, s).unwrap();
+        let on_disk = load_settings_from(&state.settings_file);
+        assert_eq!(
+            (
+                on_disk.llm_api_key.as_str(),
+                on_disk.illustrations_api_key.as_str()
+            ),
+            ("", "")
+        );
+        assert_eq!(on_disk.cde, "ebok");
+        assert_eq!(saved_key(&state, LLM_KEY).as_deref(), Some("sk-ant-x"));
+        assert_eq!(
+            saved_key(&state, ILLUSTRATIONS_KEY).as_deref(),
+            Some("sk-image")
+        );
+        // what the app runs with has them; what the window gets doesn't
+        assert_eq!(get_settings(&state).llm_api_key, "sk-ant-x");
+        let shown = get_settings_masked(&state);
+        assert_eq!(shown.llm_api_key, MASKED_KEY);
+        assert_eq!(shown.illustrations_api_key, MASKED_KEY);
+        // a save with the mask keeps the key; an empty one removes it
+        let mut back = shown.clone();
+        back.illustrations_api_key = String::new();
+        set_settings_keeping_keys(&state, back).unwrap();
+        assert_eq!(saved_key(&state, LLM_KEY).as_deref(), Some("sk-ant-x"));
+        assert_eq!(saved_key(&state, ILLUSTRATIONS_KEY), None);
+    }
+
+    #[test]
+    fn a_key_left_in_an_older_settings_file_moves_into_the_keychain() {
+        use deckle_digest::secret::{LLM_KEY, MemoryKeyring};
+        let dir = tempfile::tempdir().unwrap();
+        let state = keyed_state(dir.path(), MemoryKeyring::default());
+        std::fs::write(
+            &state.settings_file,
+            br#"{"llm_api_key":"sk-ant-x","cde":"ebok"}"#,
+        )
+        .unwrap();
+        assert_eq!(get_settings(&state).llm_api_key, "sk-ant-x");
+        assert_eq!(saved_key(&state, LLM_KEY).as_deref(), Some("sk-ant-x"));
+        let on_disk = load_settings_from(&state.settings_file);
+        assert_eq!(on_disk.llm_api_key, "", "the file no longer holds it");
+        assert_eq!(on_disk.cde, "ebok");
+    }
+
+    #[test]
+    fn without_a_keychain_the_keys_stay_in_the_settings_file() {
+        // Docker: no keychain, so the file (0600) is where they live, as before
+        use deckle_digest::secret::MemoryKeyring;
+        let dir = tempfile::tempdir().unwrap();
+        let state = keyed_state(dir.path(), MemoryKeyring::unavailable());
+        let s = Settings {
+            llm_api_key: "sk-ant-x".into(),
+            ..Settings::default()
+        };
+        set_settings(&state, s).unwrap();
+        assert_eq!(
+            load_settings_from(&state.settings_file).llm_api_key,
+            "sk-ant-x"
+        );
+        assert_eq!(get_settings(&state).llm_api_key, "sk-ant-x");
+        set_illustrations_key(&state, "k".into()).unwrap();
+        assert_eq!(
+            load_settings_from(&state.settings_file).illustrations_api_key,
+            "k"
+        );
+    }
+
+    #[test]
+    fn setting_the_image_key_leaves_the_ai_key_in_the_keychain() {
+        use deckle_digest::secret::{ILLUSTRATIONS_KEY, LLM_KEY, MemoryKeyring};
+        let dir = tempfile::tempdir().unwrap();
+        let state = keyed_state(dir.path(), MemoryKeyring::default());
+        let s = Settings {
+            llm_api_key: "sk-ant-x".into(),
+            ..Settings::default()
+        };
+        set_settings(&state, s).unwrap();
+        set_illustrations_key(&state, " sk-image ".into()).unwrap();
+        assert_eq!(
+            saved_key(&state, ILLUSTRATIONS_KEY).as_deref(),
+            Some("sk-image")
+        );
+        assert_eq!(saved_key(&state, LLM_KEY).as_deref(), Some("sk-ant-x"));
+        // the mask the window shows changes nothing
+        set_illustrations_key(&state, MASKED_KEY.into()).unwrap();
+        assert_eq!(
+            saved_key(&state, ILLUSTRATIONS_KEY).as_deref(),
+            Some("sk-image")
+        );
+        assert_eq!(
+            load_settings_from(&state.settings_file).illustrations_api_key,
+            ""
+        );
+    }
+
+    #[test]
+    fn the_desktop_may_choose_the_previewer_the_web_app_may_not() {
+        use deckle_digest::secret::MemoryKeyring;
+        let dir = tempfile::tempdir().unwrap();
+        let state = keyed_state(dir.path(), MemoryKeyring::default());
+        let s = Settings {
+            previewer_path: Some("/Applications/Kindle Previewer 3.app".into()),
+            ..Settings::default()
+        };
+        set_settings_keeping_keys(&state, s.clone()).unwrap();
+        assert_eq!(get_settings(&state).previewer_path, s.previewer_path);
+        let other = Settings {
+            previewer_path: Some("/tmp/evil".into()),
+            ..Settings::default()
+        };
+        set_settings_masked(&state, other).unwrap();
+        assert_eq!(get_settings(&state).previewer_path, s.previewer_path);
+    }
+
     fn golden_kfx() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/mini/deckle-mini-pdoc.golden.kfx")
@@ -2568,6 +2801,7 @@ mod tests {
             preload: Default::default(),
             preload_target: Default::default(),
             start_tab: "books",
+            keys: Box::new(deckle_digest::secret::MemoryKeyring::default()),
         };
         let (tx, rx) = std::sync::mpsc::channel();
         let rec = Arc::new(Recorded {
