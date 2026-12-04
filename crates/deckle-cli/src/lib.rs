@@ -5220,6 +5220,13 @@ fn reader_seen() -> bool {
     deckle_core::reader::any_seen(&deckle_core::reader::seen_file()) || detect_reader().is_some()
 }
 
+/// Whether Deckle has seen a Kindle (its device registry names one).
+fn kindle_seen() -> bool {
+    !deckle_core::devices::DeviceRegistry::load(&deckle_core::devices::default_registry_file())
+        .profiles
+        .is_empty()
+}
+
 /// Puts the paper's EPUB and the long reads' in the EPUB outbox, for a Kobo or a PocketBook.
 fn queue_epubs(
     queue: &deckle_core::queue::Queue,
@@ -6649,7 +6656,11 @@ fn scan_inbox(cfg: &deckle_digest::Config, recipes: bool) {
         &outbox,
         std::time::SystemTime::now(),
         &kindles,
-        &mut inbox::with_readers(reader_seen().then(epub_queue), inbox::pipeline()),
+        &mut inbox::with_readers(
+            reader_seen().then(epub_queue),
+            kindle_seen(),
+            inbox::pipeline(),
+        ),
     );
     // Said once per run: the watcher scans every few seconds.
     static WARNED: std::sync::Once = std::sync::Once::new();
