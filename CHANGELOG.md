@@ -7,6 +7,9 @@
   They now go in the system keychain, beside the email and calibre passwords, and the window
   shows only "••••••••". A key already in `settings.json` moves the first time the app reads
   its settings. In Docker, which has no keychain, they stay in `settings.json` as before.
+- **Release downloads can be checked.** Each release carries a `SHA256SUMS` for its files, and
+  the files and the container image carry signed build provenance (`gh attestation verify`,
+  docs/release.md). Running the workflow again no longer replaces a published release's files.
 
 ## 0.16.1 — safer pictures, feeds and listeners
 
