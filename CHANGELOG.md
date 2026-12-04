@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Changing a book's title keeps its series and authors.** The Change title & author dialogs
+  (before a send, on a Kindle, on a Kobo or PocketBook) opened with an empty series, so saving
+  only a new title removed the book's series, for good on a library book. A book by two authors
+  was also saved with one author named "Ann Author, Bob Writer". The series now stays as it is
+  unless you type one ("Unchanged" in the empty field), and each author stays separate.
+
 ## 0.16.0 — a new look for Books, and cleaner Local news and puzzles
 
 - **The Books screen looks better.** Bigger covers with depth, headings in a book serif, a
