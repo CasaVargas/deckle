@@ -12,6 +12,11 @@
   with only the e-reader's copy, and no later run made the Kindle's. It now stays in the Inbox
   until the Kindle copy is made, without a second e-reader copy. With no Kindle ever connected,
   it still moves on with the e-reader's copy.
+- **A second paper shows the shared settings as set on the main paper.** On any paper but the
+  main one, the KOReader over Wi-Fi and calibre connection settings, Subscriptions, and Your
+  Reading's word count and Inbox folder could be changed, but the change was quietly dropped
+  (and Remove on a subscription changed the main paper's). These now say "Set on <main
+  paper>: every paper shares it." and are changed there.
 
 ## 0.16.0 — a new look for Books, and cleaner Local news and puzzles
 
