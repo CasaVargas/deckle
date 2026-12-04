@@ -7,6 +7,11 @@
   only a new title removed the book's series, for good on a library book. A book by two authors
   was also saved with one author named "Ann Author, Bob Writer". The series now stays as it is
   unless you type one ("Unchanged" in the empty field), and each author stays separate.
+- **An Inbox book waits for its Kindle copy.** With a Kobo or PocketBook in use, a book dropped
+  in the Inbox while the Kindle copy couldn't be made yet (no Kindle Previewer) moved to `Sent/`
+  with only the e-reader's copy, and no later run made the Kindle's. It now stays in the Inbox
+  until the Kindle copy is made, without a second e-reader copy. With no Kindle ever connected,
+  it still moves on with the e-reader's copy.
 
 ## 0.16.0 — a new look for Books, and cleaner Local news and puzzles
 
