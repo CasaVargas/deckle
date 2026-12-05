@@ -1529,6 +1529,7 @@ name = "deckle-highlights"
 version = "0.16.1"
 dependencies = [
  "deckle-core",
+ "deckle-limits",
  "serde",
  "serde_json",
  "sha1 0.11.0",

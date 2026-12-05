@@ -1712,7 +1712,7 @@ fn highlights_cmd(
             if let Some(e) = &parsed.error {
                 eprintln!("warning: My Clippings.txt line {}: {}", e.line, e.message);
             }
-            let state = deckle_highlights::State::load(&state_path);
+            let state = deckle_highlights::State::load(&state_path)?;
             let books = deckle_highlights::group(parsed.entries);
             let rows: Vec<_> = deckle_highlights::pending(&books, state.folder.as_deref(), &state)
                 .into_iter()
@@ -2102,7 +2102,13 @@ fn kindle(json: bool, to: &str, action: cli::KindleCommand) -> Result<ExitCode, 
 /// The originals on this computer (Books and Kindle design §4); a calibre library that won't
 /// open is a warning.
 fn originals() -> deckle_library::sources::Sources {
-    let cfg = deckle_library::LibraryConfig::load(&deckle_library::config::default_path()).usable();
+    // A library.json that can't be read is a warning: the originals are looked for without it.
+    let cfg = deckle_library::LibraryConfig::load(&deckle_library::config::default_path())
+        .unwrap_or_else(|e| {
+            eprintln!("warning: {e}");
+            Default::default()
+        })
+        .usable();
     let found =
         deckle_library::sources::Sources::gather(&cfg, deckle_library::sources::home().as_deref());
     for w in &found.warnings {
@@ -2261,7 +2267,11 @@ fn kindle_upgrade(
     }
     // Highlights first, when there's a folder for them (design §6). The old .sdr is kept too.
     let state = highlights::state_path();
-    if deckle_highlights::State::load(&state).folder.is_some() {
+    // A damaged highlights.json is tried too: the export says why it stopped.
+    if deckle_highlights::State::load(&state)
+        .map(|s| s.folder.is_some())
+        .unwrap_or(true)
+    {
         let read =
             deckle_core::clippings::read_on(&mut Conn::new(target)).map_err(|e| e.to_string());
         match read.map(|b| b.map(|b| deckle_highlights::export_clippings(&b, &state, None))) {
@@ -2537,7 +2547,7 @@ fn library(json: bool, action: cli::LibraryCommand) -> Result<ExitCode, String> 
         LibraryConfig {
             root: Some(root.clone()),
             auto_add: !no_auto_add,
-            ..LibraryConfig::load(&config)
+            ..LibraryConfig::load(&config)?
         }
         .save(&config)?;
         println!("library: {}", root.display());
@@ -2825,7 +2835,9 @@ fn paper_config(path: &Path, paper: Option<&str>) -> Result<deckle_digest::Confi
         }
     };
     cfg.color_kindle = deckle_core::screens::any_color_kindle(
-        &deckle_core::devices::DeviceRegistry::load(&deckle_core::devices::default_registry_file()),
+        // A damaged devices file reads as no color Kindle seen; nothing is saved here.
+        &deckle_core::devices::DeviceRegistry::load(&deckle_core::devices::default_registry_file())
+            .unwrap_or_default(),
     );
     Ok(cfg)
 }
@@ -5254,11 +5266,14 @@ fn reader_seen() -> bool {
     deckle_core::reader::any_seen(&deckle_core::reader::seen_file()) || detect_reader().is_some()
 }
 
-/// Whether Deckle has seen a Kindle (its device registry names one).
+/// Whether Deckle has seen a Kindle (its device registry names one). A registry that is there
+/// but doesn't read was written for a Kindle, so it counts as one.
 fn kindle_seen() -> bool {
-    !deckle_core::devices::DeviceRegistry::load(&deckle_core::devices::default_registry_file())
-        .profiles
-        .is_empty()
+    match deckle_core::devices::DeviceRegistry::load(&deckle_core::devices::default_registry_file())
+    {
+        Ok(r) => !r.profiles.is_empty(),
+        Err(_) => true,
+    }
 }
 
 /// Puts the paper's EPUB and the long reads' in the EPUB outbox, for a Kobo or a PocketBook.
@@ -5854,7 +5869,11 @@ fn sync_to(
     // Prepared books are finished for this Kindle: its class from the connection, the owner's
     // choices for it from the app's devices.json (device-aware build §4.3).
     let registry =
-        deckle_core::devices::DeviceRegistry::load(&deckle_core::devices::default_registry_file());
+        deckle_core::devices::DeviceRegistry::load(&deckle_core::devices::default_registry_file())
+            .unwrap_or_else(|e| {
+                eprintln!("devices: {e}");
+                Default::default()
+            });
     let finishing = deckle_core::queue::Finishing {
         profile: deckle_core::devices::profile_for(target, &registry),
         paper_pdf: cfg.sync.for_device(&id).paper == deckle_digest::config::PaperFormat::Pdf,
