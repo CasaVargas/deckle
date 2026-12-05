@@ -44,6 +44,10 @@ rusqlite = { version = "0.40", features = ["bundled"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 roxmltree = "0.21"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+# The JPEG decoder `image` uses, for `deckle-limits` to read a JPEG's header the way it will be
+# decoded. Keep it on the version `image` resolves to (`cargo tree -i zune-jpeg` shows one).
+zune-jpeg = { version = "0.5.5", default-features = false }
+zune-core = { version = "0.5", default-features = false }
 csv = "1"
 tempfile = "3"
 sha1 = "0.11"
