@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **Odd books import instead of stopping.** A MOBI book with the character U+E000 in its text,
+  an EPUB whose date is written in another script (such as `日本語の日付`) when made into a
+  Kindle book, and a book whose identifier is ten letters like `ééééé` each stopped with a
+  crash. They now import, the character kept and the date or identifier left out. An emoji in
+  an RTF file is kept, not dropped.
+- **MOBI books with many links import quickly.** A book with 60,000 links took 3 s and grew
+  with the square of their number, and 60,000 elements sharing one id took over a minute. Both
+  now take a fraction of a second.
+- **Fix details keeps translators, illustrators and editors.** Saving a book's details removed
+  every creator who wasn't an author. Only the authors are replaced now. Details read from a
+  book also pass the editor's own check: a full timestamp is read as its date, `en_US` as
+  `en-US`, and an ISBN that isn't one is left empty, so they no longer need retyping first.
 - **Sunday Magazine in the Daily.** Design a cover, arrange features, photo
   essays and recurring columns, and include the supplement in a Sunday’s PDF
   and EPUB with its own page numbers.
