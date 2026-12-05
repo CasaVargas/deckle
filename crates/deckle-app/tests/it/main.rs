@@ -5,3 +5,6 @@ mod dispatch;
 mod press;
 mod programs;
 mod roots;
+// Unix only (see the module).
+#[cfg(unix)]
+mod state_files;
