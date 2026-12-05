@@ -22,6 +22,22 @@
   details arrived could leave the first date's details on screen, so Send again went to one date
   and Show in Finder or Download to another. The panel now empties when you pick a date and shows
   only that date's edition, and every button acts on it.
+- **A settings file that doesn't read is kept, not replaced.** A `settings.json` cut short by a
+  crash, or changed by hand with a stray comma, used to load as the defaults, and the next save
+  wrote the defaults over your per-book presets (and in Docker, your API keys). Deckle now
+  keeps a copy beside it (`settings.json.damaged-<time>`), says so at the top of Settings, and
+  saves nothing until the file is fixed or removed. Settings are written to a temporary file and renamed into place, and
+  are always private to you (0600), also when an older copy was readable by others. The
+  message names the line and column that didn't read, never what is written there, so a key
+  can't show up in it.
+- **The same for From Your Shelf, the Morgue, puzzles and reading.** A `shelf.json` (every
+  Kindle's snapshot and the highlights already printed), `morgue.json` (the editions sent
+  again), `puzzles.json`, `readership.json` or `interests.json` that doesn't read is kept with a
+  copy beside it and not replaced. The paper prints without the part that needs it (From Your
+  Shelf, the puzzle page, the reading suggestions) and says why, a Kindle connection skips what
+  needs the file and still delivers, the shelf card on the Daily tab and the Readership card
+  show the message, and `digest morgue send` stops with it. A fresh paper built for a reader
+  app logs the sections it left out. See [how it works](docs/how-it-works.md).
 
 ## 0.16.1 — safer pictures, feeds and listeners
 
