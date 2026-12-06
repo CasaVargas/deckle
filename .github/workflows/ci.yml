@@ -66,6 +66,18 @@ jobs:
               - 'Cargo.lock'
               - 'LICENSE'
               - '.github/workflows/ci.yml'
+  # Known advisories in Cargo.lock (RustSec database, #21). Fails on a vulnerability; crates
+  # only reported unmaintained or unsound are listed in the log but don't fail it.
+  audit:
+    needs: changes
+    if: github.event_name == 'push' || needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        with:
+          tool: cargo-audit
+      - run: cargo audit
   rust:
     needs: changes
     if: github.event_name == 'push' || needs.changes.outputs.rust == 'true'

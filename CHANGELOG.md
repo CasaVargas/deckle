@@ -31,6 +31,12 @@
 - **Docker builds start from fixed images.** The image is built from base images pinned by
   digest, so two builds of one version match. The compose example now says that the web UI's
   port is plain HTTP on every network interface, and how to keep it on the machine.
+- **Security updates in the libraries Deckle uses.** lettre, which sends email to a Kindle,
+  fixes six flaws, among them a mail server reply a man-in-the-middle could forge during
+  STARTTLS and a bare line break that could inject mail commands. SQLite (3.54) no longer can
+  return uninitialized memory from a database in WAL mode, the RSA code used for SSH keys no
+  longer leaks timing, and the bundled root certificates drop a distrusted authority. CI now
+  fails on a dependency with a known vulnerability.
 
 ## 0.16.0 — a new look for Books, and cleaner Local news and puzzles
 
