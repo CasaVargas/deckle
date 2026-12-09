@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.16.1 — safer pictures, feeds and listeners
 
 - **A damaged picture can't stop a paper or the Inbox.** A PNG with a broken palette crashed
   the picture decoder: one such photo on a page a feed links to stopped the whole Daily build,
