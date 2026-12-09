@@ -49,7 +49,9 @@
   STARTTLS and a bare line break that could inject mail commands. SQLite (3.54) no longer can
   return uninitialized memory from a database in WAL mode, the RSA code used for SSH keys no
   longer leaks timing, and the bundled root certificates drop a distrusted authority. CI now
-  fails on a dependency with a known vulnerability.
+  fails on a dependency with a known vulnerability. serde_json (1.0.157), which reads all of
+  Deckle's JSON, from its own files and from the web, fixes three flaws found since, among
+  them a stack overflow from deeply nested JSON.
 
 ## 0.16.0 — a new look for Books, and cleaner Local news and puzzles
 
