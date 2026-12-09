@@ -1585,10 +1585,13 @@ dependencies = [
 name = "deckle-limits"
 version = "0.16.0"
 dependencies = [
+ "image",
  "roxmltree",
  "serde",
  "serde_json",
  "tempfile",
+ "zune-core",
+ "zune-jpeg",
 ]
 
 [[package]]

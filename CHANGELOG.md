@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **A damaged picture can't stop a paper or the Inbox.** A PNG with a broken palette crashed
+  the picture decoder: one such photo on a page a feed links to stopped the whole Daily build,
+  a book or recipe holding one stopped `watch` on every restart, and a send from the app
+  stopped reporting progress. Small files could also make one picture take far more memory
+  than its size: a PNG's compressed colour profile or text (over 500 MB for one pixel), a
+  progressive JPEG of a few hundred bytes claiming 10,000 × 10,000 (900 MB), or a GIF whose
+  frame is larger than the size it reports. The palette is now refused like any picture that
+  doesn't read, the profile and compressed text are left out before decoding (pictures don't
+  need them), a JPEG is refused when its decode would take over 512 MiB, every GIF frame is held
+  to the pixel limit, and any other crash inside a picture decoder is an error for that picture
+  only. Comic pages get the same checks. A progressive JPEG in colour can now be up to about
+  59 megapixels (49 in CMYK), still far above any photo on the web; other JPEGs keep the
+  100-megapixel limit.
 - **Changing a book's title keeps its series and authors.** The Change title & author dialogs
   (before a send, on a Kindle, on a Kobo or PocketBook) opened with an empty series, so saving
   only a new title removed the book's series, for good on a library book. A book by two authors
