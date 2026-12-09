@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **API keys move to the keychain.** The AI key (Settings → AI) and the cookbook's image key
+  were kept as plain text in `settings.json`, and the desktop app's window received them whole.
+  They now go in the system keychain, beside the email and calibre passwords, and the window
+  shows only "••••••••". A key already in `settings.json` moves the first time the app reads
+  its settings. In Docker, which has no keychain, they stay in `settings.json` as before.
+
 ## 0.16.1 — safer pictures, feeds and listeners
 
 - **A damaged picture can't stop a paper or the Inbox.** A PNG with a broken palette crashed
