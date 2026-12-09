@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.16.1 — safer pictures, feeds and listeners
 
 - **A damaged picture can't stop a paper or the Inbox.** A PNG with a broken palette crashed
   the picture decoder: one such photo on a page a feed links to stopped the whole Daily build,
@@ -48,8 +48,9 @@
   fixes six flaws, among them a mail server reply a man-in-the-middle could forge during
   STARTTLS and a bare line break that could inject mail commands. SQLite (3.54) no longer can
   return uninitialized memory from a database in WAL mode, the RSA code used for SSH keys no
-  longer leaks timing, and the bundled root certificates drop a distrusted authority. CI now
-  fails on a dependency with a known vulnerability.
+  longer leaks timing, and the bundled root certificates drop a distrusted authority. serde_json,
+  which reads Deckle's JSON, no longer can overflow the stack on deeply nested input or let an
+  unchecked raw value through. CI now fails on a dependency with a known vulnerability.
 
 ## 0.16.0 — a new look for Books, and cleaner Local news and puzzles
 
