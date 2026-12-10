@@ -1629,6 +1629,7 @@ name = "deckle-morgue"
 version = "0.16.1"
 dependencies = [
  "chrono",
+ "deckle-core",
  "deckle-digest",
  "deckle-limits",
  "deckle-readership",
@@ -1697,6 +1698,7 @@ name = "deckle-readership"
 version = "0.16.1"
 dependencies = [
  "chrono",
+ "deckle-core",
  "deckle-digest",
  "deckle-highlights",
  "deckle-kfx",

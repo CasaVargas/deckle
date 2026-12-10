@@ -828,7 +828,10 @@ pub fn cookbook_illustrate(
     all: bool,
     redraw: bool,
 ) -> Result<IllustrateDto, String> {
-    let key = image_key(&crate::commands::get_settings(state), illustrate::api_key());
+    let key = image_key(
+        &crate::commands::get_settings(state)?,
+        illustrate::api_key(),
+    );
     if ILLUSTRATING.swap(true, Ordering::SeqCst) {
         return Err("Already drawing; stop that first".into());
     }

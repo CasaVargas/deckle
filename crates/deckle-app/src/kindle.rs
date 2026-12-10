@@ -320,25 +320,43 @@ pub fn shelf_on(
     // the shelf it draws on are stored.
     let _config_write = crate::config_write()?;
     if let Ok(cfg) = deckle_digest::Config::load(&digest) {
-        let state = deckle_readership::State::load(&config.with_file_name("readership.json"));
-        let shelf = deckle_digest::shelf::store::Shelf::load(&config.with_file_name("shelf.json"));
+        // A damaged readership.json is said and teaches nothing; nothing is saved over it.
+        let state = deckle_readership::State::load(&config.with_file_name("readership.json"))
+            .unwrap_or_else(|e| {
+                eprintln!("readership: {e}");
+                Default::default()
+            });
+        // A damaged shelf.json is said, and the authors on it are left out of this lesson.
+        let shelf = deckle_digest::shelf::store::Shelf::load(&config.with_file_name("shelf.json"))
+            .inspect_err(|e| eprintln!("learning: {e}"))
+            .ok();
         let bytes = clippings.as_ref().ok().and_then(|c| c.as_deref());
         if let Err(e) = deckle_readership::learn::on_connection_at(
             &cfg,
             &config.with_file_name("interests.json"),
             &state,
             bytes,
-            Some(&shelf),
+            shelf.as_ref(),
             deckle_digest::chrono::Utc::now(),
         ) {
             eprintln!("learning: {e}");
         }
         // a nudge tapped on the Kindle is an accept (interests design §7)
         let learning_path = config.with_file_name("interests.json");
-        let mut learning = deckle_readership::Learning::load(&learning_path);
+        // A damaged interests.json takes no nudges: the paper's interests and their acceptance
+        // are saved together or not at all.
+        let learned = deckle_readership::Learning::load(&learning_path)
+            .inspect_err(|e| eprintln!("learning: {e}"));
         let mut cfg = cfg;
         let today = deckle_digest::chrono::Local::now().date_naive();
-        let added = deckle_readership::learn::accept_nudges(&mut learning, &mut cfg, &state, today);
+        let (learning, added) = match learned {
+            Ok(mut learning) => {
+                let added =
+                    deckle_readership::learn::accept_nudges(&mut learning, &mut cfg, &state, today);
+                (learning, added)
+            }
+            Err(_) => Default::default(),
+        };
         if !added.is_empty() {
             match deckle_digest::config::save(&digest, &cfg) {
                 Ok(()) => {
@@ -389,10 +407,13 @@ fn record_shelf(
         .ok()
         .and_then(|c| c.sync.device_name(&id));
     let store = config.with_file_name("shelf.json");
-    let previous = deckle_digest::shelf::store::Shelf::load(&store)
-        .kindles
-        .get(&id)
-        .cloned();
+    let previous = match deckle_digest::shelf::store::Shelf::load(&store) {
+        Ok(shelf) => shelf.kindles.get(&id).cloned(),
+        Err(e) => {
+            eprintln!("shelf: {e}");
+            return;
+        }
+    };
     let (snap, errors) = deckle_shelf::snapshot(
         deckle_shelf::Read {
             books,
@@ -435,7 +456,10 @@ fn puzzle_on(clippings: &ClippingsRead, unreachable: bool, digest: &Path, store_
         None if unreachable => Notes::Unreachable,
         None => Notes::NoFile,
     };
-    let mut store = deckle_digest::puzzle::store::Store::load(store_path);
+    let mut store = match deckle_digest::puzzle::store::Store::load(store_path) {
+        Ok(store) => store,
+        Err(e) => return eprintln!("puzzle: {e}"),
+    };
     let today = deckle_digest::chrono::Local::now().date_naive();
     deckle_digest::puzzle::check::record(
         &mut store,
@@ -911,11 +935,11 @@ mod tests {
         // no puzzle in the paper: left alone
         std::fs::write(tmp.path().join("digest.toml"), "sections = [\"weather\"]\n").unwrap();
         shelf_on(&mut Conn::new(&target), &config, None).unwrap();
-        assert_eq!(Store::load(&store_path), store);
+        assert_eq!(Store::load(&store_path).unwrap(), store);
 
         std::fs::write(tmp.path().join("digest.toml"), "sections = [\"puzzle\"]\n").unwrap();
         shelf_on(&mut Conn::new(&target), &config, None).unwrap();
-        let after = Store::load(&store_path);
+        let after = Store::load(&store_path).unwrap();
         assert_eq!(
             after.days[&yesterday].solve.as_ref().map(|s| s.solved),
             Some(1)
@@ -925,7 +949,7 @@ mod tests {
         // a Kindle with no file yet (no highlights) keeps the hint
         std::fs::remove_file(out.join("My Clippings.txt")).unwrap();
         shelf_on(&mut Conn::new(&target), &config, None).unwrap();
-        assert_eq!(Store::load(&store_path).notes_readable, Some(true));
+        assert_eq!(Store::load(&store_path).unwrap().notes_readable, Some(true));
     }
 
     #[test]
@@ -996,7 +1020,7 @@ mod tests {
             listed.books.iter().any(|b| b.file == "Walden.kfx"),
             "the tab still lists the books"
         );
-        let snap = Shelf::load(&store);
+        let snap = Shelf::load(&store).unwrap();
         let k = snap.kindles.values().next().expect("a snapshot");
         assert_eq!(k.books.len(), 1);
         assert_eq!(k.books[0].title, "Walden");

@@ -803,41 +803,33 @@ fn md5ish(bytes: &[u8]) -> u64 {
     h
 }
 
-pub fn load_settings_from(file: &Path) -> Settings {
-    std::fs::read(file)
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_default()
+/// The settings; the defaults when there is no file yet. A file that is there but does not parse
+/// or cannot be read is an error naming it (#26): it holds the API keys and the per-book presets.
+pub fn load_settings_from(file: &Path) -> Result<Settings, String> {
+    Ok(deckle_core::state_file::read_secret(file)?.unwrap_or_default())
 }
 
+/// Saves the settings, private to the owner (0600). Refused while the file on disk is damaged or
+/// unreadable, so nothing is written over it.
 pub fn save_settings_to(file: &Path, s: &Settings) -> Result<(), String> {
-    if let Some(parent) = file.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    }
-    std::fs::write(
-        file,
-        serde_json::to_vec_pretty(s).map_err(|e| e.to_string())?,
-    )
-    .map_err(|e| e.to_string())
+    load_settings_from(file)?;
+    let bytes = serde_json::to_vec_pretty(s).map_err(|e| e.to_string())?;
+    deckle_core::state_file::save(file, &bytes, true).map_err(|e| e.to_string())
 }
 
 /// Changes the illustrations key and nothing else in the settings file. A file that is there but
 /// can't be read is left alone (the error says so) rather than rewritten from defaults.
 pub fn set_illustrations_key_at(file: &Path, key: &str) -> Result<(), String> {
-    let mut s = match std::fs::read(file) {
-        Ok(b) => serde_json::from_slice::<Settings>(&b)
-            .map_err(|e| format!("Can't read the settings file, so the key was not saved: {e}"))?,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Settings::default(),
-        Err(e) => return Err(format!("Can't read the settings file: {e}")),
-    };
+    let mut s = load_settings_from(file).map_err(|e| format!("The key was not saved. {e}"))?;
     s.illustrations_api_key = key.trim().to_owned();
     save_settings_to(file, &s)
 }
 
 /// The settings with the API keys from `keys` (#28). A key an older version left in the file
 /// moves into the keychain and out of the file; with no keychain (Docker) the file keeps it.
-pub fn load_settings_with(file: &Path, keys: &dyn Keyring) -> Settings {
-    let mut s = load_settings_from(file);
+/// A file that is there but doesn't read is an error, as in [`load_settings_from`].
+pub fn load_settings_with(file: &Path, keys: &dyn Keyring) -> Result<Settings, String> {
+    let mut s = load_settings_from(file)?;
     let mut moved = false;
     for (field, account) in [
         (&mut s.llm_api_key, secret::LLM_KEY),
@@ -852,12 +844,14 @@ pub fn load_settings_with(file: &Path, keys: &dyn Keyring) -> Settings {
     if moved {
         let _ = save_settings_with(file, &s, keys);
     }
-    s
+    Ok(s)
 }
 
 /// Saves `s`, its API keys in `keys` (an empty one removes the entry) and blank in the file;
-/// with no keychain (Docker) they are written to the file, as before (#28).
+/// with no keychain (Docker) they are written to the file, as before (#28). Refused, keychain
+/// untouched, while the file on disk is damaged.
 pub fn save_settings_with(file: &Path, s: &Settings, keys: &dyn Keyring) -> Result<(), String> {
+    load_settings_from(file)?;
     let mut on_disk = s.clone();
     for (field, account) in [
         (&mut on_disk.llm_api_key, secret::LLM_KEY),
@@ -1522,7 +1516,8 @@ pub fn plan_books(state: &AppState, books: Vec<RunRequest>, target: RunTarget) -
         .iter()
         .map(|b| (b.id.clone(), b.cde.clone(), b.asin.clone()))
         .collect();
-    let settings = get_settings(state);
+    // Only shown: a damaged file plans with the defaults, and the run itself refuses.
+    let settings = get_settings(state).unwrap_or_default();
     plan_rows(
         &ids,
         &class,
@@ -1538,7 +1533,8 @@ pub fn previewer_status(state: &AppState) -> PreviewerStatus {
 
 /// [`previewer_status`] from the settings file alone, for a caller off the main thread.
 pub fn previewer_status_at(settings_file: &Path) -> PreviewerStatus {
-    let settings = load_settings_from(settings_file);
+    // Only shown: with a damaged file the Previewer is looked for in the usual places.
+    let settings = load_settings_from(settings_file).unwrap_or_default();
     match previewer::locate(settings.previewer_path.as_deref().map(Path::new)) {
         Ok(p) => PreviewerStatus {
             found: true,
@@ -1558,27 +1554,52 @@ pub fn previewer_status_at(settings_file: &Path) -> PreviewerStatus {
 /// What the web app gets in place of a saved API key: the key never goes to the browser.
 pub const MASKED_KEY: &str = "••••••••";
 
-/// The settings as the app runs with them, API keys included. Not for the window: that gets
-/// [`get_settings_masked`].
-pub fn get_settings(state: &AppState) -> Settings {
+/// The settings as the Settings view shows them.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct ShownSettings {
+    #[serde(flatten)]
+    pub settings: Settings,
+    /// Set when the file is there but could not be read: the settings shown are the defaults,
+    /// and every save is refused until the owner fixes or removes the file.
+    pub damaged: Option<String>,
+}
+
+/// The settings as the app runs with them, API keys included; an error naming the file when it
+/// is there but doesn't read (#26). Not for the window: that gets [`get_settings_masked`].
+pub fn get_settings(state: &AppState) -> Result<Settings, String> {
     load_settings_with(&state.settings_file, &*state.keys)
+}
+
+/// [`get_settings`] as the Settings view shows it, keys in clear: the defaults and a note when
+/// the file is damaged.
+pub fn get_settings_shown(state: &AppState) -> ShownSettings {
+    match get_settings(state) {
+        Ok(settings) => ShownSettings {
+            settings,
+            damaged: None,
+        },
+        Err(e) => ShownSettings {
+            settings: Settings::default(),
+            damaged: Some(e),
+        },
+    }
 }
 
 pub fn set_settings(state: &AppState, settings: Settings) -> Result<(), String> {
     save_settings_with(&state.settings_file, &settings, &*state.keys)
 }
 
-/// [`get_settings`] for the window, the desktop's and the web app's: a saved key reads as
+/// [`get_settings_shown`] for the window, the desktop's and the web app's: a saved key reads as
 /// [`MASKED_KEY`], so the page never holds it (#28).
-pub fn get_settings_masked(state: &AppState) -> Settings {
+pub fn get_settings_masked(state: &AppState) -> ShownSettings {
     let mask = |k: &mut String| {
         if !k.is_empty() {
             *k = MASKED_KEY.to_owned();
         }
     };
-    let mut s = get_settings(state);
-    mask(&mut s.llm_api_key);
-    mask(&mut s.illustrations_api_key);
+    let mut s = get_settings_shown(state);
+    mask(&mut s.settings.llm_api_key);
+    mask(&mut s.settings.illustrations_api_key);
     s
 }
 
@@ -1586,14 +1607,15 @@ pub fn get_settings_masked(state: &AppState) -> Settings {
 /// and the Previewer's location is always the saved one. The server runs that program, so a
 /// browser must not choose it; set it in `settings.json` on the server.
 pub fn set_settings_masked(state: &AppState, mut settings: Settings) -> Result<(), String> {
-    settings.previewer_path = load_settings_from(&state.settings_file).previewer_path;
+    settings.previewer_path = load_settings_from(&state.settings_file)?.previewer_path;
     set_settings_keeping_keys(state, settings)
 }
 
 /// [`set_settings`] from the window: a key that comes back as [`MASKED_KEY`] keeps the saved
-/// one. The desktop's save; the web app's goes through [`set_settings_masked`].
+/// one. The desktop's save; the web app's goes through [`set_settings_masked`]. Refused while the
+/// file is damaged, like every save.
 pub fn set_settings_keeping_keys(state: &AppState, mut settings: Settings) -> Result<(), String> {
-    let saved = get_settings(state);
+    let saved = get_settings(state)?;
     let keep = |k: &mut String, saved: &str| {
         if k == MASKED_KEY {
             *k = saved.to_owned();
@@ -1616,6 +1638,9 @@ pub fn set_illustrations_key(state: &AppState, key: String) -> Result<(), String
         return Ok(());
     }
     let key = key.trim();
+    // Read first: a damaged file stops the change before the keychain is touched.
+    let on_file = load_settings_from(&state.settings_file)
+        .map_err(|e| format!("The key was not saved. {e}"))?;
     let stored = if key.is_empty() {
         state
             .keys
@@ -1628,11 +1653,7 @@ pub fn set_illustrations_key(state: &AppState, key: String) -> Result<(), String
     };
     match stored {
         // A key an older version left in the file goes with it.
-        Ok(())
-            if !load_settings_from(&state.settings_file)
-                .illustrations_api_key
-                .is_empty() =>
-        {
+        Ok(()) if !on_file.illustrations_api_key.is_empty() => {
             set_illustrations_key_at(&state.settings_file, "")
         }
         Ok(()) => Ok(()),
@@ -1649,7 +1670,7 @@ pub fn run_books(
     books: Vec<RunRequest>,
     target: RunTarget,
 ) -> Result<(), String> {
-    let settings = get_settings(state);
+    let settings = get_settings(state)?;
     let reg = DeviceRegistry::load(&state.devices_file);
     let profile = match &target {
         RunTarget::Device { root } => detect_mass_storage()
@@ -2271,7 +2292,7 @@ mod tests {
     fn settings_round_trip_through_json_and_defaults() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("settings.json");
-        let s = load_settings_from(&file);
+        let s = load_settings_from(&file).unwrap();
         assert_eq!(s.cde, "auto");
         assert!(s.pages_auto);
         assert_eq!(s.llm_provider, "off");
@@ -2311,7 +2332,7 @@ mod tests {
         changed.illustrations_api_key = "sk-image".into();
         changed.previewer_path = Some("/x/KindlePreviewer4CLI".into());
         save_settings_to(&file, &changed).unwrap();
-        assert_eq!(load_settings_from(&file), changed);
+        assert_eq!(load_settings_from(&file), Ok(changed));
     }
 
     #[test]
@@ -2319,7 +2340,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("settings.json");
         std::fs::write(&file, br#"{"llm_api_key":"sk-ant-x"}"#).unwrap();
-        let s = load_settings_from(&file);
+        let s = load_settings_from(&file).unwrap();
         assert_eq!(s.illustrations_api_key, "");
         assert_eq!(s.llm_api_key, "sk-ant-x");
         assert!(
@@ -2340,14 +2361,17 @@ mod tests {
         };
         save_settings_to(&file, &s).unwrap();
         set_illustrations_key_at(&file, "  sk-image ").unwrap();
-        let back = load_settings_from(&file);
+        let back = load_settings_from(&file).unwrap();
         assert_eq!(back.illustrations_api_key, "sk-image");
         assert_eq!(back.llm_api_key, "sk-ant-x");
         assert_eq!(back.cde, "ebok");
         // No file yet: one is started
         let fresh = dir.path().join("new").join("settings.json");
         set_illustrations_key_at(&fresh, "k").unwrap();
-        assert_eq!(load_settings_from(&fresh).illustrations_api_key, "k");
+        assert_eq!(
+            load_settings_from(&fresh).unwrap().illustrations_api_key,
+            "k"
+        );
     }
 
     #[test]
@@ -2369,6 +2393,128 @@ mod tests {
             start_tab: "books",
             keys: Box::new(keys),
         }
+    }
+
+    fn settings_state(dir: &Path) -> AppState {
+        keyed_state(dir, deckle_digest::secret::MemoryKeyring::default())
+    }
+
+    /// #26: a truncated settings.json shows as defaults with a note, and no save replaces it.
+    #[test]
+    fn a_damaged_settings_file_shows_defaults_and_is_never_saved_over() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = settings_state(dir.path());
+        let file = &state.settings_file;
+        let truncated = br#"{"llm_api_key":"sk-made-up","cde":"eb"#;
+        std::fs::write(file, truncated).unwrap();
+
+        let shown = get_settings_shown(&state);
+        assert_eq!(shown.settings, Settings::default());
+        let note = shown.damaged.expect("the damage is said");
+        assert!(note.contains(&file.display().to_string()), "{note}");
+        assert!(note.contains("settings.json.damaged-"), "{note}");
+
+        let welcome_closed = Settings {
+            welcome_seen: true,
+            llm_api_key: "sk-new".into(),
+            ..shown.settings.clone()
+        };
+        for e in [
+            set_settings(&state, welcome_closed.clone()).unwrap_err(),
+            set_settings_masked(&state, welcome_closed.clone()).unwrap_err(),
+            set_settings_keeping_keys(&state, welcome_closed).unwrap_err(),
+            set_illustrations_key(&state, "k".into()).unwrap_err(),
+            set_illustrations_key_at(file, "k").unwrap_err(),
+            get_settings(&state).unwrap_err(),
+            load_settings_from(file).unwrap_err(),
+        ] {
+            assert!(e.contains(&file.display().to_string()), "{e}");
+        }
+        assert_eq!(std::fs::read(file).unwrap(), truncated);
+        // Refused before the keychain is touched (#28), so a key never half-saves.
+        use deckle_digest::secret::{ILLUSTRATIONS_KEY, LLM_KEY};
+        assert_eq!(saved_key(&state, LLM_KEY), None);
+        assert_eq!(saved_key(&state, ILLUSTRATIONS_KEY), None);
+    }
+
+    /// A key pasted into a field of another type: serde's message would quote it. The damage
+    /// note names the line and column only, so the key never reaches the web app.
+    #[test]
+    fn a_key_in_a_damaged_settings_file_is_never_quoted() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = settings_state(dir.path());
+        let key = "sk-made-up-key-0001";
+        std::fs::write(
+            &state.settings_file,
+            format!("{{\n  \"llm_api_key\": \"\",\n  \"xray\": \"{key}\"\n}}"),
+        )
+        .unwrap();
+        let shown = get_settings_shown(&state);
+        let note = shown.damaged.clone().expect("damaged");
+        assert!(note.contains("line 3"), "{note}");
+        let masked = serde_json::to_string(&get_settings_masked(&state)).unwrap();
+        let errors = [
+            set_settings(&state, Settings::default()).unwrap_err(),
+            set_settings_masked(&state, Settings::default()).unwrap_err(),
+            set_illustrations_key_at(&state.settings_file, "k").unwrap_err(),
+            load_settings_from(&state.settings_file).unwrap_err(),
+        ];
+        for text in [note, masked].iter().chain(&errors) {
+            assert!(!text.contains(key), "{text}");
+        }
+    }
+
+    /// Damaged in a folder where no copy can be kept: every save is refused. Skipped as root.
+    #[cfg(unix)]
+    #[test]
+    fn no_settings_save_when_no_copy_could_be_kept() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let ro = dir.path().join("ro");
+        std::fs::create_dir(&ro).unwrap();
+        let state = settings_state(&ro);
+        let truncated = br#"{"llm_api_key":"sk-made-up","cde":"eb"#;
+        std::fs::write(&state.settings_file, truncated).unwrap();
+        std::fs::set_permissions(&ro, std::fs::Permissions::from_mode(0o555)).unwrap();
+        if std::fs::write(ro.join("probe"), b"").is_ok() {
+            eprintln!("skipped: running as root");
+            return;
+        }
+        assert!(get_settings_shown(&state).damaged.is_some());
+        assert!(set_settings(&state, Settings::default()).is_err());
+        assert!(set_illustrations_key_at(&state.settings_file, "k").is_err());
+        std::fs::set_permissions(&ro, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(std::fs::read(&state.settings_file).unwrap(), truncated);
+        assert_eq!(std::fs::read_dir(&ro).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn a_settings_file_that_cannot_be_read_is_never_saved_over() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = settings_state(dir.path());
+        // A folder where the file should be: there, but not readable as a file.
+        std::fs::create_dir(&state.settings_file).unwrap();
+        assert!(get_settings_shown(&state).damaged.is_some());
+        assert!(set_settings(&state, Settings::default()).is_err());
+        assert!(state.settings_file.is_dir());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn settings_are_saved_0600_whatever_the_old_mode() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let state = settings_state(dir.path());
+        std::fs::write(&state.settings_file, b"{}").unwrap();
+        std::fs::set_permissions(&state.settings_file, std::fs::Permissions::from_mode(0o644))
+            .unwrap();
+        set_settings(&state, Settings::default()).unwrap();
+        let mode = std::fs::metadata(&state.settings_file)
+            .unwrap()
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o600);
+        assert_eq!(get_settings_shown(&state).damaged, None);
     }
 
     fn saved_key(state: &AppState, account: &str) -> Option<String> {
@@ -2393,7 +2539,7 @@ mod tests {
             ..Settings::default()
         };
         set_settings(&state, s).unwrap();
-        let on_disk = load_settings_from(&state.settings_file);
+        let on_disk = load_settings_from(&state.settings_file).unwrap();
         assert_eq!(
             (
                 on_disk.llm_api_key.as_str(),
@@ -2408,12 +2554,12 @@ mod tests {
             Some("sk-image")
         );
         // what the app runs with has them; what the window gets doesn't
-        assert_eq!(get_settings(&state).llm_api_key, "sk-ant-x");
+        assert_eq!(get_settings(&state).unwrap().llm_api_key, "sk-ant-x");
         let shown = get_settings_masked(&state);
-        assert_eq!(shown.llm_api_key, MASKED_KEY);
-        assert_eq!(shown.illustrations_api_key, MASKED_KEY);
+        assert_eq!(shown.settings.llm_api_key, MASKED_KEY);
+        assert_eq!(shown.settings.illustrations_api_key, MASKED_KEY);
         // a save with the mask keeps the key; an empty one removes it
-        let mut back = shown.clone();
+        let mut back = shown.settings.clone();
         back.illustrations_api_key = String::new();
         set_settings_keeping_keys(&state, back).unwrap();
         assert_eq!(saved_key(&state, LLM_KEY).as_deref(), Some("sk-ant-x"));
@@ -2430,9 +2576,9 @@ mod tests {
             br#"{"llm_api_key":"sk-ant-x","cde":"ebok"}"#,
         )
         .unwrap();
-        assert_eq!(get_settings(&state).llm_api_key, "sk-ant-x");
+        assert_eq!(get_settings(&state).unwrap().llm_api_key, "sk-ant-x");
         assert_eq!(saved_key(&state, LLM_KEY).as_deref(), Some("sk-ant-x"));
-        let on_disk = load_settings_from(&state.settings_file);
+        let on_disk = load_settings_from(&state.settings_file).unwrap();
         assert_eq!(on_disk.llm_api_key, "", "the file no longer holds it");
         assert_eq!(on_disk.cde, "ebok");
     }
@@ -2449,13 +2595,17 @@ mod tests {
         };
         set_settings(&state, s).unwrap();
         assert_eq!(
-            load_settings_from(&state.settings_file).llm_api_key,
+            load_settings_from(&state.settings_file)
+                .unwrap()
+                .llm_api_key,
             "sk-ant-x"
         );
-        assert_eq!(get_settings(&state).llm_api_key, "sk-ant-x");
+        assert_eq!(get_settings(&state).unwrap().llm_api_key, "sk-ant-x");
         set_illustrations_key(&state, "k".into()).unwrap();
         assert_eq!(
-            load_settings_from(&state.settings_file).illustrations_api_key,
+            load_settings_from(&state.settings_file)
+                .unwrap()
+                .illustrations_api_key,
             "k"
         );
     }
@@ -2483,7 +2633,9 @@ mod tests {
             Some("sk-image")
         );
         assert_eq!(
-            load_settings_from(&state.settings_file).illustrations_api_key,
+            load_settings_from(&state.settings_file)
+                .unwrap()
+                .illustrations_api_key,
             ""
         );
     }
@@ -2498,13 +2650,19 @@ mod tests {
             ..Settings::default()
         };
         set_settings_keeping_keys(&state, s.clone()).unwrap();
-        assert_eq!(get_settings(&state).previewer_path, s.previewer_path);
+        assert_eq!(
+            get_settings(&state).unwrap().previewer_path,
+            s.previewer_path
+        );
         let other = Settings {
             previewer_path: Some("/tmp/evil".into()),
             ..Settings::default()
         };
         set_settings_masked(&state, other).unwrap();
-        assert_eq!(get_settings(&state).previewer_path, s.previewer_path);
+        assert_eq!(
+            get_settings(&state).unwrap().previewer_path,
+            s.previewer_path
+        );
     }
 
     fn golden_kfx() -> PathBuf {

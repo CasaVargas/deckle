@@ -272,7 +272,7 @@ pub async fn previewer_status(state: State<'_, AppState>) -> Result<PreviewerSta
 }
 
 #[tauri::command]
-pub fn get_settings(state: State<'_, AppState>) -> Settings {
+pub fn get_settings(state: State<'_, AppState>) -> deckle_app::commands::ShownSettings {
     // The window gets saved API keys masked: they stay in the keychain (#28).
     deckle_app::commands::get_settings_masked(&state)
 }
