@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Security updates in the libraries Deckle uses.** lettre (0.11.26), which sends email to a
+  Kindle, fixes five flaws, among them line breaks that could inject mail commands or headers.
+  The P-521 code used for SSH keys (0.14.1) no longer can leak a private key.
 - **API keys move to the keychain.** The AI key (Settings → AI) and the cookbook's image key
   were kept as plain text in `settings.json`, and the desktop app's window received them whole.
   They now go in the system keychain, beside the email and calibre passwords, and the window
