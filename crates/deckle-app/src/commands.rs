@@ -366,7 +366,12 @@ fn compat_messages(p: &DeviceProfile) -> Vec<String> {
 
 /// All connected Kindles, recorded in the device registry.
 pub fn device_rows(registry_file: &Path) -> Vec<DeviceRow> {
-    let mut reg = DeviceRegistry::load(registry_file);
+    // A damaged devices.json lists the Kindles without the owner's choices, said; its save is
+    // refused, so nothing is written over it.
+    let mut reg = DeviceRegistry::load(registry_file).unwrap_or_else(|e| {
+        eprintln!("devices: {e}");
+        DeviceRegistry::default()
+    });
     let names = deckle_digest::Config::load(&deckle_digest::config::default_path())
         .map(|c| c.sync)
         .unwrap_or_default();
@@ -1481,14 +1486,14 @@ pub fn set_device_options(
     cde_override: Option<String>,
     verified_real_asin: bool,
 ) -> Result<(), String> {
-    let mut reg = DeviceRegistry::load(&state.devices_file);
+    let mut reg = DeviceRegistry::load(&state.devices_file)?;
     reg.set_override(&key, cde_override.as_deref());
     reg.set_verified_real_asin(&key, verified_real_asin);
     reg.save(&state.devices_file)
 }
 
 pub fn plan_books(state: &AppState, books: Vec<RunRequest>, target: RunTarget) -> Vec<PlanRow> {
-    let reg = DeviceRegistry::load(&state.devices_file);
+    let reg = DeviceRegistry::load(&state.devices_file).unwrap_or_default();
     let (class, profile) = match &target {
         // A reMarkable gets no KFX, so the cover rule has nothing to decide: as a folder.
         RunTarget::Folder { .. } | RunTarget::Remarkable => (DeviceClass::Folder, None),
@@ -1671,7 +1676,7 @@ pub fn run_books(
     target: RunTarget,
 ) -> Result<(), String> {
     let settings = get_settings(state)?;
-    let reg = DeviceRegistry::load(&state.devices_file);
+    let reg = DeviceRegistry::load(&state.devices_file)?;
     let profile = match &target {
         RunTarget::Device { root } => detect_mass_storage()
             .into_iter()
@@ -1701,8 +1706,9 @@ pub fn run_books(
             },
         );
         // An MTP Kindle's firmware is only read by a send; keep it for the device card.
-        if let (Some(key), Some(fw)) = (key, firmware) {
-            let mut reg = DeviceRegistry::load(&devices_file);
+        if let (Some(key), Some(fw)) = (key, firmware)
+            && let Ok(mut reg) = DeviceRegistry::load(&devices_file)
+        {
             reg.set_firmware(&key, &fw);
             let _ = reg.save(&devices_file);
         }

@@ -41,6 +41,21 @@
   needs the file and still delivers, the shelf card on the Daily tab and the Readership card
   show the message, and `digest morgue send` stops with it. A fresh paper built for a reader
   app logs the sections it left out. See [how it works](docs/how-it-works.md).
+- **And for the library's own files.** `library.json`, `upgrades.json`, the calibre shelves
+  and write-back settings, the reading log and the watched folder's list of files already tried
+  are kept the same way. Settings → Library says when `library.json` doesn't read, the Books tab
+  lists it with its warnings, and a watched folder whose list doesn't read stops (rather than
+  adding every EPUB in it again) and says so beside the folder in Settings and once in the app.
+- **And for your Kindles and highlights.** `devices.json` (your choices per Kindle),
+  `koreader-documents.json` and `highlights.json` are kept the same way. Settings → Highlights
+  shows the message; a Kindle connection still delivers and skips only what needs the file.
+- **And for the bookmarklet, the reader server and the reMarkable.** A `bookmarklet.token` that
+  isn't a token is no longer replaced by a new one (which broke every installed bookmarklet);
+  the message says that deleting it makes a new token and the bookmarklets then need installing
+  again. A new token is private to you (0600), and an older one readable by others is made
+  private. KOReader's sync positions and `wireless.json` are kept the same way (`wireless.json`
+  always 0600), and the wireless server doesn't start, saying why. A reMarkable host-key pin
+  that doesn't read stops the SSH connection instead of trusting whatever key answers.
 - **A Kindle plugged in during a build keeps its snapshot.** The app recording a Kindle's
   snapshot and an edition marking the highlights it printed both load, change and save
   `shelf.json`; when both ran at once, the one that saved last wrote over the other's change. They

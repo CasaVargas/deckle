@@ -27,6 +27,10 @@ pub struct LibraryStatus {
     pub root: Option<String>,
     pub auto_add: bool,
     pub books: usize,
+    /// `library.json` is there but could not be read: why, and where its copy is. Nothing is
+    /// saved over it until the owner fixes or removes it.
+    #[serde(default)]
+    pub damaged: Option<String>,
 }
 
 /// One book on the Kindle, as the tab shows it.
@@ -92,6 +96,9 @@ pub struct HighlightsStatus {
     pub folder: Option<String>,
     /// `[sync] clippings` in `digest.toml`: `digest watch` exports on plug-in.
     pub clippings: bool,
+    /// `highlights.json` is there but could not be read: why, and where its copy is.
+    #[serde(default)]
+    pub damaged: Option<String>,
 }
 
 /// `highlights.json` beside the library's `library.json`.
@@ -114,7 +121,10 @@ pub fn data_url(bytes: &[u8]) -> String {
 }
 
 pub fn library_status_at(config: &Path) -> LibraryStatus {
-    let cfg = LibraryConfig::load(config);
+    let (cfg, damaged) = match LibraryConfig::load(config) {
+        Ok(cfg) => (cfg, None),
+        Err(e) => (LibraryConfig::default(), Some(e)),
+    };
     LibraryStatus {
         books: cfg
             .root
@@ -123,6 +133,7 @@ pub fn library_status_at(config: &Path) -> LibraryStatus {
             .unwrap_or(0),
         root: cfg.root.map(|r| r.to_string_lossy().into_owned()),
         auto_add: cfg.auto_add,
+        damaged,
     }
 }
 
@@ -138,7 +149,7 @@ pub fn library_set_at(
     LibraryConfig {
         root,
         auto_add,
-        ..LibraryConfig::load(config)
+        ..LibraryConfig::load(config)?
     }
     .save(config)?;
     Ok(library_status_at(config))
@@ -279,7 +290,10 @@ pub fn shelf_on(
             space,
         )
     });
-    let sources = Sources::gather(&LibraryConfig::load(config).usable(), home().as_deref());
+    let sources = Sources::gather(
+        &LibraryConfig::load(config).unwrap_or_default().usable(),
+        home().as_deref(),
+    );
     let mut books: Vec<DeviceBookRow> = sort(shelved, &sources, |b| {
         deckle_readership::parse_yjf(b)
             .ok()
@@ -480,7 +494,10 @@ fn highlights_from(clippings: &ClippingsRead, state: &Path) -> (Vec<Pending>, Op
         Err(e) => return (Vec::new(), Some(e.to_string())),
     };
     let parsed = deckle_highlights::parse(bytes);
-    let state = State::load(state);
+    let state = match State::load(state) {
+        Ok(state) => state,
+        Err(e) => return (Vec::new(), Some(e)),
+    };
     let rows = deckle_highlights::pending(
         &deckle_highlights::group(parsed.entries),
         state.folder.as_deref(),
@@ -493,11 +510,14 @@ fn highlights_from(clippings: &ClippingsRead, state: &Path) -> (Vec<Pending>, Op
 }
 
 pub fn highlights_status_at(state: &Path, digest: &Path) -> HighlightsStatus {
+    let (st, damaged) = match State::load(state) {
+        Ok(st) => (st, None),
+        Err(e) => (State::default(), Some(e)),
+    };
     HighlightsStatus {
-        folder: State::load(state)
-            .folder
-            .map(|f| f.to_string_lossy().into_owned()),
+        folder: st.folder.map(|f| f.to_string_lossy().into_owned()),
         clippings: deckle_digest::Config::load(digest).is_ok_and(|c| c.sync.clippings),
+        damaged,
     }
 }
 
@@ -509,7 +529,7 @@ pub fn highlights_set_at(
     folder: Option<String>,
     clippings: bool,
 ) -> Result<HighlightsStatus, String> {
-    let mut st = State::load(state);
+    let mut st = State::load(state)?;
     if let Some(folder) = folder {
         let folder = PathBuf::from(folder);
         std::fs::create_dir_all(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
@@ -538,7 +558,7 @@ pub fn write_highlights_on(conn: &mut Conn<'_>, state: &Path) -> Result<Outcome,
         .map_err(|e| e.to_string())?
         .ok_or("No highlights on this Kindle yet.")?;
     deckle_highlights::export_clippings(&bytes, state, None).map_err(|e| {
-        if State::load(state).folder.is_none() {
+        if State::load(state).is_ok_and(|s| s.folder.is_none()) {
             "Choose a folder for your highlights first.".to_owned()
         } else {
             e
@@ -551,7 +571,7 @@ pub fn write_highlights_on(conn: &mut Conn<'_>, state: &Path) -> Result<Outcome,
 /// `.sdr` is kept either way.
 pub fn highlights_first(target: &Target, config: &Path) {
     let state = highlights_state(config);
-    if State::load(&state).folder.is_none() {
+    if State::load(&state).is_ok_and(|s| s.folder.is_none()) {
         return;
     }
     if let Err(e) = write_highlights_on(&mut Conn::new(target), &state) {
@@ -1047,7 +1067,8 @@ mod tests {
             highlights_status_at(&state, &digest),
             HighlightsStatus {
                 folder: None,
-                clippings: false
+                clippings: false,
+                damaged: None
             }
         );
         let notes = tmp.path().join("notes");
