@@ -5,8 +5,8 @@
 <h1 align="center">Deckle</h1>
 
 <p align="center">
-  <strong>A morning paper for your e-ink reader, set on your own computer.</strong><br>
-  And the books you own, finished like the store's.
+  <strong>Your morning paper, printed on e-ink.</strong><br>
+  Make tomorrow's edition, prepare books and manage your readers from one desktop app.
 </p>
 
 <p align="center">
@@ -23,18 +23,20 @@
   &nbsp;·&nbsp;
   <a href="https://casavargas.app/deckle/">Website</a>
   &nbsp;·&nbsp;
+  <a href="https://casavargas.app/deckle/whats-new/">What's new</a>
+  &nbsp;·&nbsp;
   <a href="#docs">Docs</a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/readme/hero.jpg" alt="Deckle's Daily tab, showing tomorrow's paper so far, with the front page it printed standing in front of it on an e-reader. Shown with a fictional town.">
+  <img src="docs/screenshots/readme/hero.jpg" width="960" alt="Tomorrow’s front page in Daily, with local headlines, saved articles, a 5:30 am press time and a week of reading activity. Fictional edition.">
 </p>
 
-Every morning Deckle builds a real newspaper from your town's news and weather, your RSS feeds,
-the topics you follow and the articles you saved, and has it waiting on your Kindle, Kobo,
-PocketBook or reMarkable before you're up. It also turns the EPUBs, Word documents, PDFs and notes
-you own into Kindle books that behave like store books: Enhanced Typesetting, a cover that stays,
-real page numbers, X-Ray and Word Wise.
+Choose your town, feeds and interests. Save an article during the day and see it on tomorrow's
+front page. Deckle puts the edition on your Kindle, Kobo, PocketBook or reMarkable while you sleep.
+
+[Browse your library](#books), [make a puzzle book](#puzzle-books) or [check what's on a reader](#your-devices).
+The screenshots use sample data and public-domain books.
 
 - **Local.** There's no Deckle server. The paper is fetched, set and kept on your machine. No
   account, no subscription, no telemetry, and [every network call is listed](#what-goes-online).
@@ -92,7 +94,7 @@ finish. Deckle sets one each morning:
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/readme/daily-sections.jpg" alt="The Daily tab, Sections: every section of the paper in one list, in print order, with weather, local news, Your Reading, feeds, From Your Shelf, the puzzle and the horoscope"></td>
-    <td width="50%"><img src="docs/screenshots/readme/daily-delivery.jpg" alt="The Daily tab, Delivery: the Kindle over USB and by email, a reMarkable Paper Pro, an iPad through iCloud Drive, and Kobo and PocketBook found automatically"></td>
+    <td width="50%"><img src="docs/screenshots/readme/daily-delivery.jpg" alt="Delivery options for a Kindle over USB or email, a reMarkable, an iPad folder, Kobo and PocketBook."></td>
   </tr>
   <tr>
     <td><b>Sections.</b> One list, in the order you'll read it, saved as you go.</td>
@@ -113,11 +115,11 @@ Every setting is in [docs/daily.md](docs/daily.md).
   <img src="docs/screenshots/readme/books-library.jpg" alt="The Books tab: a library of public-domain novels with their covers, beside the To send queue, ready for a Kindle Paperwhite">
 </p>
 
-A book you load onto a Kindle yourself is second-class. Amazon's own Send to Kindle drops Enhanced
-Typesetting, X-Ray and Word Wise; the cover often goes grey; there are no real page numbers.
-calibre plugins and forum recipes fix each of these one at a time, and they conflict. Deckle runs
-it all as one pipeline and picks the right trade-off for the Kindle that's plugged in. Drop the
-books in, plug the Kindle in, press **Send**.
+Browse by cover or group books by series to see which volumes are missing. Drop books into
+**To send**, select your reader and press **Send**. Deckle prepares EPUBs, Word documents,
+PDFs and notes for the reader you chose.
+
+For a Kindle, Deckle can add:
 
 - **Enhanced Typesetting (KFX)**, with approximate page numbers.
 - **Covers that stick.** On Kindles where it can, Deckle writes its own cover thumbnail and puts
@@ -134,13 +136,13 @@ books in, plug the Kindle in, press **Send**.
 
 <table>
   <tr>
-    <td width="38%"><img src="docs/screenshots/readme/books-drawer.jpg" alt="A book's drawer before sending: typography fixes counted, its cover, the EBOK mode with Deckle's thumbnail, X-Ray and Word Wise, and chapter one after the typography pass"></td>
+    <td width="38%"><img src="docs/screenshots/readme/books-drawer.jpg" alt="The Details tab for Pride and Prejudice, with Jane Austen as the author, a description, publication year and tags."></td>
     <td>
-      <b>Before you send.</b> Click any book to see what Deckle will do to it: the fixes counted,
-      the cover and the mode, and why. Then the first page of chapter one as a Kindle sets it,
-      <b>Before</b> and <b>After</b>.<br><br>
-      The drawer also edits the book's details (title, authors, series, description, tags), with
-      Open Library suggesting what's missing, and lets you swap the cover.
+      <b>Details.</b> Open a book to edit its title, authors, series, description and tags.
+      Deckle saves these edits in its library copy. Ask Open Library for missing details
+      or switch to <b>Cover</b> to choose a different image.<br><br>
+      <b>On the Kindle.</b> Check the typography fixes, cover and delivery mode. Compare
+      the first page of chapter one with <b>Before</b> and <b>After</b>.<br><br>
       <b>Change title &amp; author for this send…</b>, on a queued book's menu, changes them in the
       copy that's sent and leaves the file you added as it is.
     </td>
@@ -205,8 +207,8 @@ Details are in [docs/puzzle-books.md](docs/puzzle-books.md).
 
 ## Your devices
 
-The **Devices** tab has a page for each Kindle and each other reader that's connected: a Kobo or
-PocketBook plugged in, or a reMarkable over its USB web interface or SSH.
+Open **Devices** and choose a connected Kindle, Kobo, PocketBook or reMarkable. Browse its
+library, check free space and back up books before making room for more.
 
 <p align="center">
   <img src="docs/screenshots/readme/kindle-shelf.jpg" alt="The Devices tab with a Kindle Paperwhite chosen, on its Shelf: books in progress with their percentages, and every book on the Kindle with its cover and progress">
@@ -318,7 +320,7 @@ Converting and sending a book is offline. Deckle goes online only for:
 | Engravings for the Kitchen Book, from an image service you choose, with your own key | each recipe you ask it to draw | off |
 
 <p align="center">
-  <img src="docs/screenshots/readme/settings-online.jpg" width="720" alt="Settings, Online and privacy: each optional lookup with what it sends and where, and the two that always run, with what they carry">
+  <img src="docs/screenshots/readme/settings-online.jpg" width="720" alt="Online and privacy settings for missing book details, cover matching, Wikipedia summaries and optional AI features.">
 </p>
 
 KOReader over Wi-Fi (off until you turn it on) is a server, not a lookup: it listens on every
