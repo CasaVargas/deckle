@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.16.2 — safer settings, library recovery and daily paper retries
+
 - **Security updates in the libraries Deckle uses.** lettre (0.11.26), which sends email to a
   Kindle, fixes five flaws, among them line breaks that could inject mail commands or headers.
   The P-521 code used for SSH keys (0.14.1) no longer can leak a private key.
