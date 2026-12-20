@@ -7,6 +7,7 @@ pub mod edits;
 pub mod layout;
 pub mod live;
 pub mod pen;
+pub mod photo;
 pub mod plan;
 
 use std::collections::BTreeMap;

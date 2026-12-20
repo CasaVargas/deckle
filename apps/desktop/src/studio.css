@@ -61,3 +61,5 @@
 @media (max-width: 680px) {
   .daily-view .daily-tabs { row-gap: 0; }
 }
+.studio-page[data-width=column] .studio-landscape { width:50%; margin-inline:auto; }
+.studio-page[data-width=inset] .studio-landscape { width:33%; margin-inline:auto; }

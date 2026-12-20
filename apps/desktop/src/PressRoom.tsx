@@ -11,6 +11,7 @@ interface Props {
   next: NextPaper;
   initialScreen: PressScreen;
   disabled: boolean;
+  openPhotos: (id: string, index: number) => void;
   edit: () => void;
 }
 
@@ -85,7 +86,7 @@ function Reader({ issue, start, read, close }: {
   </dialog>;
 }
 
-export default function PressRoom({ paper, next, initialScreen, disabled, edit }: Props) {
+export default function PressRoom({ paper, next, initialScreen, disabled, edit, openPhotos }: Props) {
   const { t, locale } = useI18n();
   const [screen, setScreen] = useState(initialScreen);
   const [proof, setProof] = useState<{ issue: PressIssue; read: ReadPage } | null>(null);
@@ -146,9 +147,11 @@ export default function PressRoom({ paper, next, initialScreen, disabled, edit }
       <aside>
         <h2>{t("pressRoom.checks")} · {issue.checks.length}</h2>
         {!issue.checks.length && <p role="status">✓ {t("pressRoom.clear")}</p>}
-        {issue.checks.map((c, i) => <button key={i} className="press-check" onClick={() => setSelected(c.page)} aria-haspopup="dialog">
+        {issue.checks.map((c, i) => <div key={i}><button className="press-check" onClick={() => setSelected(c.page)} aria-haspopup="dialog">
           <b>{issue.pages[c.page].label} · {t(`pressRoom.${c.kind}`)}</b>{c.detail && <span>{c.detail}</span>}
-        </button>)}
+        </button>
+          {c.piece && !next.locked && <button className="link" onClick={() => openPhotos(c.piece!, c.photo ?? 0)}>{t("photo.title")} →</button>}
+        </div>)}
         {!!issue.notes.length && <details><summary>{t("pressRoom.notes")} · {issue.notes.length}</summary>
           {issue.notes.map((note, i) => <p key={i}>{note}</p>)}
         </details>}

@@ -4,17 +4,22 @@ import { api } from "./api";
 import { platform } from "./platform";
 import { DATE_LOCALE, useI18n } from "./i18n";
 import { NEW_ID, formatSelection } from "./pen";
-import type { NextPaper, PenBook, Piece } from "./types";
+import { importPhoto } from "./photos";
+import { PhotoDesk, Illustrated } from "./PhotoDesk";
+import { isSunday, styleFor } from "./design";
+import type { DailyConfig, PaperDesign, NextPaper, PenBook, Piece } from "./types";
 import "./editorsPen.css";
 
 interface Props {
   paper: string | null;
+  config: DailyConfig;
+  photoPiece?: { id: string; index: number };
   next: NextPaper;
   disabled: boolean;
   onSaved: () => void;
 }
 
-function Manuscript({ piece }: { piece: Piece }) {
+function Manuscript({ piece, design, mono, hidden }: { piece: Piece; design: PaperDesign; mono: boolean; hidden: boolean }) {
   const { t } = useI18n();
   const [html, setHtml] = useState("");
   const [error, setError] = useState("");
@@ -33,11 +38,12 @@ function Manuscript({ piece }: { piece: Piece }) {
     {piece.byline && <em>{piece.byline}</em>}
     {error ? <p role="alert">{error}</p> :
       /* The same text-only Markdown renderer used in print escapes raw tags and removes links and media. */
-      <div dangerouslySetInnerHTML={{ __html: html }} />}
+      <Illustrated html={html} photos={hidden ? [] : piece.photos ?? []} design={design} mono={mono} />}
   </article>;
 }
 
-function Writer({ initial, next, disabled, save, close }: {
+function Writer({ initial, next, disabled, save, close, config, openPhotos }: {
+  config: DailyConfig; openPhotos?: number;
   initial: Piece; next: NextPaper; disabled: boolean;
   save: (piece: Piece, remove: boolean, copy: boolean) => Promise<void>; close: () => void;
 }) {
@@ -49,6 +55,37 @@ function Writer({ initial, next, disabled, save, close }: {
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState("");
+  const [desk, setDesk] = useState(openPhotos !== undefined);
+  const [index, select] = useState(Math.min(openPhotos ?? 0, Math.max(0, (initial.photos?.length ?? 0) - 1)));
+  const [gray, setGray] = useState<boolean>();
+  const [photoError, setPhotoError] = useState("");
+  const design = styleFor(config, isSunday(date));
+  const hidden = design.pictures === "none" || !config.photos;
+  const mono = gray ?? design.pictures === "mono";
+  const photos = piece.photos ?? [];
+  async function add(files: (File | string)[]) {
+    if (busy || !files.length) return;
+    setDesk(true);
+    setPreview(false);
+    setPhotoError("");
+    if (photos.length + files.length > 3) { setPhotoError(t("photo.limit")); return; }
+    setBusy(true);
+    try {
+      const added = [];
+      for (const file of files) added.push(await importPhoto(file));
+      setPiece({ ...piece, photos: [...photos, ...added] });
+      select(photos.length);
+    } catch {
+      setPhotoError(t("photo.invalid"));
+    } finally {
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    const drop = (e: Event) => void add((e as CustomEvent<string[]>).detail);
+    window.addEventListener("pen-drop", drop);
+    return () => window.removeEventListener("pen-drop", drop);
+  });
   const dirty = piece !== initial || date !== (initial.date ?? next.date);
   const locked = next.locked && date === next.date;
   const words = piece.body.match(/\S+/g)?.length ?? 0;
@@ -91,7 +128,11 @@ function Writer({ initial, next, disabled, save, close }: {
     });
   }
 
-  return <dialog className="pen-dialog" aria-labelledby="pen-name" ref={dialog}
+  return <dialog onDragOver={e => e.preventDefault()} onDrop={e => {
+    e.preventDefault();
+    e.stopPropagation();
+    void add(Array.from(e.dataTransfer.files));
+  }} className="pen-dialog" aria-labelledby="pen-name" ref={dialog}
     onCancel={e => { e.preventDefault(); void dismiss(); }}>
     <header className="pen-row">
       <strong id="pen-name">{piece.letter ? t("pen.letter") : t("pen.article")}</strong>
@@ -100,7 +141,17 @@ function Writer({ initial, next, disabled, save, close }: {
       <button disabled={busy} onClick={dismiss}>{t("pressRoom.close")}</button>
     </header>
     <div className={preview ? "pen-columns showing" : "pen-columns"}>
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy} aria-busy={busy}>
+        <div className="photo-tabs">
+          <button aria-pressed={!desk} onClick={() => setDesk(false)}>{t("pen.edit")}</button>
+          <button aria-pressed={desk} onClick={() => setDesk(true)}>{t("photo.title")} · {photos.length}</button>
+        </div>
+        {desk ? <>
+          {photoError && <p role="alert">{photoError}</p>}
+          <PhotoDesk photos={photos} index={index} select={select} add={add} hidden={hidden}
+            change={photos => setPiece({ ...piece, photos })} mono={mono} toggle={() => setGray(!mono)} />
+        </> : <>
+
         <input aria-label={t("pen.headline")} placeholder={t("pen.headline")} maxLength={240}
           value={piece.title} onChange={e => setPiece({ ...piece, title: e.target.value })} />
         <input aria-label={t("pen.byline")} placeholder={t("pen.byline")} maxLength={160}
@@ -111,8 +162,9 @@ function Writer({ initial, next, disabled, save, close }: {
         </div>
         <textarea ref={text} aria-label={t("pen.body")} placeholder={t("pen.body")} value={piece.body}
           onChange={e => setPiece({ ...piece, body: e.target.value })} />
+        </>}
       </fieldset>
-      <Manuscript piece={piece} />
+      <Manuscript piece={piece} design={design} mono={mono} hidden={hidden} />
     </div>
     {error && <p role="alert">{error}{" "}
       <button disabled={busy || disabled} onClick={() => persist(null, false, true)}>{t("pen.copy")}</button>
@@ -128,15 +180,20 @@ function Writer({ initial, next, disabled, save, close }: {
   </dialog>;
 }
 
-export function EditorsPen({ paper, next, disabled, onSaved }: Props) {
+export function EditorsPen({ paper, next, disabled, onSaved, config, photoPiece }: Props) {
   const { t, locale } = useI18n();
   const [book, setBook] = useState<PenBook>();
   const [error, setError] = useState("");
   const [writing, setWriting] = useState<Piece>();
-  const [selected, select] = useState("");
+  const [selected, select] = useState(photoPiece?.id ?? "");
   useEffect(() => {
     let active = true;
-    api.dailyPen(paper).then(value => { if (active) setBook(value); }, e => { if (active) setError(String(e)); });
+    api.dailyPen(paper).then(value => {
+      if (!active) return;
+      setBook(value);
+      const requested = value.pieces.find(p => p.id === photoPiece?.id);
+      if (requested && !(next.locked && requested.date === next.date)) setWriting(requested);
+    }, e => { if (active) setError(String(e)); });
     return () => { active = false; };
   }, [paper]);
   if (error) return <p role="alert">{error}</p>;
@@ -145,6 +202,7 @@ export function EditorsPen({ paper, next, disabled, onSaved }: Props) {
   const rank = (p: Piece) => p.date === next.date ? 0 : !p.date ? 1 : 2;
   const pieces = [...book.pieces].sort((a,b) => rank(a) - rank(b) || Number(b.letter) - Number(a.letter));
   const current = pieces.find(p => p.id === selected) ?? pieces[0];
+  const design = styleFor(config, isSunday(current?.date ?? next.date));
   const frozen = next.locked && current?.date === next.date;
   const display = (date: string) => new Date(date + "T00:00:00").toLocaleDateString(DATE_LOCALE[locale], { dateStyle: "medium" });
   function start(isLetter: boolean) {
@@ -182,13 +240,14 @@ export function EditorsPen({ paper, next, disabled, onSaved }: Props) {
             {frozen ? t("pen.copy") : t("pen.edit")}
           </button>
         </div>
-        <Manuscript key={current.id} piece={current} />
+        <Manuscript key={current.id} piece={current} design={design} mono={design.pictures === "mono"}
+          hidden={design.pictures === "none" || !config.photos} />
       </div>
     </div> : <div className="pen-empty">
       <span aria-hidden="true">❦</span>
       <h3>{t("pen.empty")}</h3>
       <p>{t("pen.hint")}</p>
     </div>}
-    {writing && <Writer initial={writing} next={next} disabled={disabled} save={save} close={() => setWriting(undefined)} />}
+    {writing && <Writer config={config} openPhotos={writing.id === photoPiece?.id ? photoPiece.index : undefined} initial={writing} next={next} disabled={disabled} save={save} close={() => setWriting(undefined)} />}
   </section>;
 }

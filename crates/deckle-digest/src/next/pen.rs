@@ -28,6 +28,8 @@ pub struct Piece {
     pub title: String,
     pub byline: String,
     pub body: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub photos: Vec<super::photo::Photo>,
     pub date: Option<NaiveDate>,
 }
 
@@ -64,6 +66,7 @@ pub fn save(cfg: &Config, change: Change) -> Result<Book, String> {
     if change.delete {
         book.pieces.remove(old.ok_or("Piece no longer exists.")?);
     } else {
+        super::photo::validate(&p.photos)?;
         p.title = p.title.trim().to_string();
         p.byline = p.byline.trim().to_string();
         if p.title.chars().count() > 240
@@ -149,10 +152,10 @@ impl Piece {
             "Original articles"
         }
     }
-    fn article(&self) -> Article {
+    fn article(&self, show: bool) -> Article {
         let body = markdown(&self.body);
         let byline = (!self.byline.is_empty()).then(|| self.byline.clone());
-        Article {
+        let mut article = Article {
             title: self.title.clone(),
             meta: byline.clone(),
             teaser: Some(crate::print::shorten(&crate::print::plain(&body), 240)),
@@ -163,7 +166,11 @@ impl Piece {
                 ..Default::default()
             },
             ..Default::default()
+        };
+        if show {
+            super::photo::compose(&mut article, &self.photos);
         }
+        article
     }
 }
 
@@ -175,7 +182,7 @@ impl Book {
                 .filter(move |p| p.letter == letter && p.date == Some(date))
         })
     }
-    pub(crate) fn sections(&self, date: NaiveDate) -> Vec<Section> {
+    pub(crate) fn sections(&self, date: NaiveDate, cfg: &Config) -> Vec<Section> {
         let mut out = Vec::<Section>::new();
         for piece in self.issue(date) {
             let key = piece.story().section;
@@ -186,7 +193,10 @@ impl Book {
                     ..Default::default()
                 });
             }
-            out.last_mut().unwrap().articles.push(piece.article());
+            out.last_mut()
+                .unwrap()
+                .articles
+                .push(piece.article(cfg.photos));
         }
         out
     }

@@ -77,7 +77,13 @@ fn select_photo(a: &mut Article, n: usize, crop: &Crop) {
         meta.master = None;
     }
     // Move the entire figure when possible, keeping credit and caption with the image.
-    let img = format!("<img src=\"{}\" alt=\"\"/>", photo_token(n));
+    let prefix = format!("<img src=\"{}\"", photo_token(n));
+    let img = a
+        .body
+        .find(&prefix)
+        .and_then(|at| a.body[at..].split_once("/>"))
+        .map(|(tag, _)| format!("{tag}/>"))
+        .unwrap_or_else(|| format!("{prefix} alt=\"\"/>"));
     let mut figure = format!("<div class=\"figure lead\">{img}</div>");
     if let Some(start) = a.body.find(&img) {
         let prefix = &a.body[..start];

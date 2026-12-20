@@ -54,7 +54,7 @@ function Specimen({ draft, style, sunday }: { draft: DailyConfig; style: PaperDe
   const columns = draft.large_print && style.columns === "three" ? "two" : style.columns;
   return <div className="studio-mat">
     <article className="studio-page" data-density={draft.large_print && style.density === "compact" ? "regular" : style.density}
-      data-type={style.typography} data-rules={style.rules} data-large={!!draft.large_print} data-photo={style.pictures}>
+      data-type={style.typography} data-rules={style.rules} data-large={!!draft.large_print} data-photo={style.pictures} data-width={style.photo_width}>
       <header>
         <span>{draft.place}</span><span>{t(sunday ? "studio.sunday" : "studio.regular")}</span>
       </header>
@@ -140,6 +140,16 @@ export default function DesignStudio({ draft, next, paper, change, saving, disab
               onClick={() => save({ ...style, [k]: v })}>{t(v === "regular" ? "studio.regularDensity" : `studio.${v}`)}</button>)}
           </div>
         </div>)}
+        <div className="studio-option" role="group" aria-label={t("photo.default")}>
+          <span>{t("photo.default")}</span>
+          <div className="seg">
+            {(["full", "column", "inset"] as const).map(width => {
+              const active = (style.photo_width ?? "full") === width;
+              return <button key={width} aria-pressed={active} className={active ? "on" : ""}
+                onClick={() => save({ ...style, photo_width: width })}>{t(`photo.${width}`)}</button>;
+            })}
+          </div>
+        </div>
         {draft.large_print && <p className="small muted">{t("studio.large")}</p>}
         {!draft.photos && <p className="small muted">{t("studio.noPhoto")}</p>}
         {next?.locked && <p className="small">{t("studio.locked")}</p>}
