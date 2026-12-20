@@ -1522,3 +1522,69 @@ fn design_reaches_preview_epub_and_locked_reprints() {
     assert_eq!(file("OEBPS/front.xhtml"), page.xhtml.as_bytes());
     assert_eq!(file("OEBPS/style.css"), page.css.as_bytes());
 }
+
+#[test]
+fn editorial_review_survives_lock_and_offline_epub() {
+    use deckle_digest::{
+        next::{approval, edits::Edits},
+        render::proof,
+    };
+    let root = tempfile::tempdir().unwrap();
+    let mut cfg = paper_cfg();
+    cfg.sections = vec![SectionKind::Feeds];
+    cfg.press_path = Some(root.path().join("press.json"));
+    cfg.reading.queue_path = Some(root.path().join("reading.jsonl"));
+    cfg.full_text = false;
+    cfg.desk.group = true;
+    cfg.desk.following = vec!["library".into()];
+    let file = root.path().join("digest.toml");
+    deckle_digest::config::save(&file, &cfg).unwrap();
+    assert_eq!(Config::load(&file).unwrap().desk, cfg.desk);
+    let net = Counting::new();
+    let date = t0().date_naive();
+    let mut g = deckle_digest::gather_with(
+        &cfg,
+        date,
+        t0(),
+        &net,
+        &deckle_digest::GatherOptions {
+            defer_edits: true,
+            ..Default::default()
+        },
+    );
+    let calls = net.count();
+    let articles = &mut g.edition.sections[g.news[0]].articles;
+    let story = |title: &str, path: &str| deckle_digest::Article {
+        title: title.into(),
+        body: format!("<p>{title}</p>"),
+        url: Some(format!("https://example.org/{path}")),
+        ..Default::default()
+    };
+    *articles = vec![
+        story("Council opens Pinehurst library expansion", "local"),
+        story("Library inauguration", "local?utm_source=wire"),
+        story("Council approves Pinehurst library expansion", "arts"),
+    ];
+    proof::apply(&mut g, &[], &Edits::default(), &cfg.desk);
+    let reviewed = proof::prepared(1, &g, None);
+    assert_eq!(reviewed.desk.len(), 2);
+    assert_eq!(reviewed.desk[0].coverage.as_ref().unwrap().reports.len(), 2);
+    approval::lock(&cfg, &g).unwrap();
+    cfg.desk = Default::default();
+    let frozen = approval::load(&cfg, date).unwrap().unwrap();
+    let locked = proof::prepared(2, &frozen, None);
+    assert_eq!(locked.front, reviewed.front);
+    assert_eq!(locked.desk[0].coverage.as_ref().unwrap().reports.len(), 2);
+    let files = deckle_digest::render::render(&frozen, vec![]);
+    assert!(
+        files
+            .iter()
+            .any(|(_, data)| String::from_utf8_lossy(data).contains("Also published by"))
+    );
+    assert!(
+        files
+            .iter()
+            .any(|(_, data)| String::from_utf8_lossy(data).contains("Related coverage"))
+    );
+    assert_eq!(net.count(), calls);
+}

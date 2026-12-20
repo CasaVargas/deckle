@@ -35,6 +35,47 @@ deckle digest stop [--undo]         # skip the next scheduled paper, once (or re
 `deckle` you scheduled from, so schedule from a stable one: `cargo install --path crates/deckle-cli`.
 A Mac asleep at 5:30 builds the paper when it wakes. Logs: `~/Library/Logs/Deckle/`.
 
+## Editorial desk
+
+Choose a paper in **Daily → Editorial desk**. **Review stories** loads the same
+sources as a live preview. Change a rule to see the revised selection without
+downloading the stories again. Reload sources to start fresh. The initial headlines
+in Next edition come from the cache. Use the review or live preview to see the
+selection based on the articles themselves.
+
+Rules save automatically for this paper, including Sunday. They start off.
+A locked issue keeps its stories and comparisons. Changes apply to future issues.
+**Reset rules** keeps your followed topics. Use **Unfollow** to remove one.
+
+- **News reading time** targets 10, 20, 30 or 60 minutes at 220 words a minute.
+  Saved reading and extras are separate. The first story stays even if it runs
+  long. Other stories that won't fit are skipped. A story count limit still applies.
+- **Balance sections** takes turns across sections. Your chosen lead and explicitly
+  placed stories get first choice, followed by topics you follow. Enter a phrase
+  or follow a headline to favor similar headlines from your existing sources.
+- **Group related stories** merges copies with the same article URL (ignoring
+  common tracking tags) or identical text of at least 35 words. Related articles
+  share a front-page headline but remain separate inside. A match needs at least
+  three significant headline words in common and 60% overlap with the longer set.
+  Similar headlines can cover different events. Turn grouping off to separate them.
+- **Compare with yesterday** shows wording from yesterday’s local archive next
+  to today’s headline, or compares opening excerpts if the headline is unchanged.
+  This only compares text. It cannot verify a change of fact. Without yesterday’s
+  archive there is nothing to compare.
+
+These rules run locally without an AI service. The optional AI editor can still
+change the final unlocked issue. Example settings in `digest.toml` (zero minutes
+means no time limit) follow.
+
+```toml
+[desk]
+minutes = 20
+balanced = true
+group = true
+updates = true
+following = ["town council", "winter concert"]
+```
+
 ## Design studio
 
 Open **Daily → Design studio** and choose the paper you want to change. Try

@@ -115,6 +115,7 @@ struct Loaded {
     id: u64,
     locked: bool,
     studio: bool,
+    reviewing: bool,
     cfg: Config,
     gathered: Gathered,
     history: Vec<EarlierStory>,
@@ -129,6 +130,7 @@ pub fn daily_proof(
     snapshot: Option<u64>,
     section: Option<String>,
     studio: Option<deckle_digest::design::Design>,
+    desk: Option<deckle_digest::desk::Desk>,
 ) -> Result<Option<deckle_digest::render::proof::Proof>, String> {
     static ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     static LOAD: Mutex<()> = Mutex::new(());
@@ -138,12 +140,16 @@ pub fn daily_proof(
         cfg.design = None;
         cfg.sunday_design = None;
     }
+    if desk.is_some() {
+        cfg.desk = Default::default();
+    }
     let day = date.parse().map_err(|_| "Invalid edition date")?;
     let locked = deckle_digest::next::approval::exists(&cfg, day);
     let last = || LAST.lock().unwrap_or_else(|e| e.into_inner());
     let loaded = if let Some(id) = snapshot {
         let Some(found) = last().clone().filter(|s| {
-            s.studio == studio.is_some()
+            s.reviewing == desk.is_some()
+                && s.studio == studio.is_some()
                 && s.locked == locked
                 && s.id == id
                 && s.cfg == cfg
@@ -166,6 +172,7 @@ pub fn daily_proof(
             id,
             locked,
             studio: studio.is_some(),
+            reviewing: desk.is_some(),
             cfg: cfg.clone(),
             gathered,
             history,
@@ -186,7 +193,12 @@ pub fn daily_proof(
     if let Some(design) = studio {
         g.edition.design = design;
     }
-    proof::apply(&mut g, &loaded.history, &edits);
+    proof::apply(
+        &mut g,
+        &loaded.history,
+        &edits,
+        desk.as_ref().unwrap_or(&cfg.desk),
+    );
     Ok(Some(proof::prepared(loaded.id, &g, section.as_deref())))
 }
 
@@ -217,6 +229,7 @@ pub fn daily_edit(
                 .filter(|s| {
                     !s.locked
                         && !s.studio
+                        && !s.reviewing
                         && s.id == snapshot
                         && s.cfg == cfg
                         && s.gathered.edition.date == draft.date
@@ -225,8 +238,8 @@ pub fn daily_edit(
             if edits != edits::load(&cfg, draft.date)? {
                 return Err("The layout changed. Check the preview.".into());
             }
-            let g =
-                deckle_digest::render::proof::compose(&loaded.gathered, &loaded.history, &edits);
+            let mut g = loaded.gathered.clone();
+            deckle_digest::render::proof::apply(&mut g, &loaded.history, &edits, &cfg.desk);
             approval::lock(&cfg, &g)?;
         }
         other => edits::update(&cfg, now().date_naive(), &draft, other)?,

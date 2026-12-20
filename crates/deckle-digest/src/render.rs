@@ -208,6 +208,12 @@ fn with_pull(body: &str, pull: Option<&crate::print::Pull>) -> String {
 }
 
 fn earlier(body: &mut String, article: &crate::Article) {
+    for line in article.extra.desk_lines() {
+        body.push_str(&format!(
+            "<p class=\"earlier\">{}</p>\n",
+            esc(&line).replace('\n', "<br/>")
+        ))
+    }
     if let Some(line) = &article.extra.earlier {
         body.push_str(&format!("<p class=\"earlier\">{}</p>\n", esc(line)));
     }

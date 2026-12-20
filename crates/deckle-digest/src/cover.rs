@@ -397,6 +397,15 @@ pub fn lead_of(g: &Gathered) -> Option<(usize, usize)> {
                 .extra
                 .chosen_lead
         })
+        .or_else(|| {
+            c.iter().position(|x| {
+                g.edition.sections[x.section].articles[x.article]
+                    .extra
+                    .coverage
+                    .as_ref()
+                    .is_some_and(|c| c.following.is_some())
+            })
+        })
         .or_else(|| crate::front::lead(&c))
         .map(|i| (c[i].section, c[i].article))
 }

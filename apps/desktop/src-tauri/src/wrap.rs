@@ -95,8 +95,10 @@ pub async fn daily_proof(
     snapshot: Option<u64>,
     section: Option<String>,
     studio: Option<deckle_digest::design::Design>,
+    desk: Option<deckle_digest::desk::Desk>,
 ) -> Result<Option<deckle_digest::render::proof::Proof>, String> {
-    blocking(move || deckle_app::next::daily_proof(paper, date, snapshot, section, studio)).await
+    blocking(move || deckle_app::next::daily_proof(paper, date, snapshot, section, studio, desk))
+        .await
 }
 
 #[tauri::command]

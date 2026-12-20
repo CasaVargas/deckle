@@ -15,6 +15,7 @@ pub struct Chapter {
 
 #[derive(Serialize)]
 pub struct Proof {
+    pub desk: Vec<DeskRow>,
     pub snapshot: u64,
     pub face: Option<String>,
     pub front: Vec<String>,
@@ -28,18 +29,32 @@ pub struct Proof {
     pub images: BTreeMap<String, String>,
 }
 
+#[derive(Serialize)]
+pub struct DeskRow {
+    pub section: String,
+    pub title: String,
+    pub source: String,
+    pub words: usize,
+    pub coverage: Option<Box<crate::desk::Coverage>>,
+}
+
 pub fn compose(
     original: &Gathered,
     history: &[crate::newspaper::EarlierStory],
     edits: &Edits,
 ) -> Gathered {
     let mut g = original.clone();
-    apply(&mut g, history, edits);
+    apply(&mut g, history, edits, &Default::default());
     g
 }
 
-pub fn apply(g: &mut Gathered, history: &[crate::newspaper::EarlierStory], edits: &Edits) {
-    edits.apply(&mut g.edition, &mut g.news, &mut g.reading);
+pub fn apply(
+    g: &mut Gathered,
+    history: &[crate::newspaper::EarlierStory],
+    edits: &Edits,
+    desk: &crate::desk::Desk,
+) {
+    edits.apply(&mut g.edition, &mut g.news, &mut g.reading, desk, history);
     g.long_reads.retain(|lr| !edits.omitted("reading", &lr.id));
     g.reading_outcomes
         .retain(|(id, _)| !edits.omitted("reading", id));
@@ -60,6 +75,7 @@ pub fn render(
 }
 
 pub fn prepared(snapshot: u64, g: &Gathered, section: Option<&str>) -> Proof {
+    let mut desk = Vec::new();
     let mut photos = BTreeMap::new();
     let e = &g.edition;
     let plan = crate::front::front_plan(g);
@@ -77,6 +93,15 @@ pub fn prepared(snapshot: u64, g: &Gathered, section: Option<&str>) -> Proof {
         for (j, a) in s.articles.iter().enumerate() {
             if a.extra.saved_id.is_none() && !g.news.contains(&i) {
                 continue;
+            }
+            if g.news.contains(&i) {
+                desk.push(DeskRow {
+                    section: s.title.clone(),
+                    title: a.title.clone(),
+                    source: a.outlet.clone().unwrap_or_else(|| s.title.clone()),
+                    words: crate::desk::words(a),
+                    coverage: a.extra.coverage.clone(),
+                });
             }
             let story = crate::next::layout::identity(&s.key, a);
             photos.insert(format!("{file}#a{}", j + 1), a.photos.len());
@@ -127,6 +152,7 @@ pub fn prepared(snapshot: u64, g: &Gathered, section: Option<&str>) -> Proof {
         }
     }
     Proof {
+        desk,
         front: plan
             .lead
             .iter()

@@ -14,6 +14,7 @@ pub mod cover;
 pub mod daemon;
 pub mod day;
 pub mod design;
+pub mod desk;
 pub mod editor;
 pub mod epub;
 pub mod export;
@@ -127,6 +128,8 @@ pub struct Article {
 /// The parts of a story the edition bundle carries and the EPUB doesn't.
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Extra {
+    #[serde(default)]
+    pub coverage: Option<Box<desk::Coverage>>,
     pub source: Option<next::edits::Story>,
     pub rank: Option<usize>,
     pub size: next::layout::Size,
@@ -761,7 +764,15 @@ pub fn gather_with_editor(
             s.key = config::section_key(*kind, name);
         }
     }
-    edits.apply(&mut edition, &mut news, &mut g_reading);
+    if !opts.defer_edits {
+        edits.apply(
+            &mut edition,
+            &mut news,
+            &mut g_reading,
+            &cfg.desk,
+            &opts.history,
+        );
+    }
     // Only the paper of the day (or the next one, built late) is kept: a preview of another date
     // prints a puzzle but neither stores it nor prunes the real ones.
     let today = now.with_timezone(&tz::local_tz()).date_naive();

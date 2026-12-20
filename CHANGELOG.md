@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Editorial desk in the Daily.** See how much reading each issue holds, follow
+  topics, set a time target and balance sections. Merge copies, group related stories
+  and compare headlines or opening text with yesterday’s edition. Each paper has
+  its own rules.
+
 - **Design studio in the Daily.** Choose from five newspaper designs, then change the
   masthead, type, spacing, headline columns, dividers and story photos. Try the sample
   or open a live preview. Each paper can have a separate Sunday design.

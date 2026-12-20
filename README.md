@@ -67,6 +67,9 @@ finish. Deckle sets one each morning:
 
 - **The front page is the cover.** Masthead, date, weather and the lead headlines, so your
   reader's library tile is today's paper. Ten masthead faces to choose from.
+- **[Editorial desk](docs/daily.md#editorial-desk).** Set a reading time for the news,
+  balance sections and follow a topic. Group related coverage under one front-page
+  headline and compare the wording with yesterday’s edition.
 - **[Design studio](docs/daily.md#design-studio).** Start with one of five designs. Choose
   the type, spacing, headline columns, dividers and photos for each paper. Give Sunday a
   look of its own.
@@ -325,6 +328,7 @@ Converting and sending a book is offline. Deckle goes online only for:
 |---|---|---|
 | Update check (`latest.json` from this repo's Releases); the update itself only when you click Update | each launch | on |
 | Word Wise dictionary (12 MB, from this repo's Releases) | once, the first time a book gets Word Wise | on |
+| Review stories in the Editorial desk loads the Daily’s sources, including saved links | when you review an unlocked issue or reload sources | off until opened |
 | Live preview in Next edition or Design studio loads the Daily’s sources, including saved links | when you open an unlocked preview or choose Reload sources | off until opened |
 | The Daily's sources, and optional email delivery through your own SMTP account | each edition | off until you set it up |
 | An AI model for X-Ray, chapter recaps, the Daily's editor, or a puzzle book's clues and theme; nowhere online when it runs on this computer | each book, edition or puzzle book that uses it | off |

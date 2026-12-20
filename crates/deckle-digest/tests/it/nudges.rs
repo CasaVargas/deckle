@@ -163,6 +163,7 @@ fn sunday_review_precedes_nudges_without_changing_their_links() {
     let opts = GatherOptions {
         nudges: vec![nudge("local arts", "Local arts")],
         history: vec![deckle_digest::newspaper::EarlierStory {
+            teaser: None,
             date: "2026-12-18".parse().unwrap(),
             section: "local".into(),
             title: "Winter festival".into(),

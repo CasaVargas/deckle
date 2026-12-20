@@ -68,6 +68,8 @@ pub enum Units {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
+    #[serde(skip_serializing_if = "crate::desk::Desk::is_default")]
+    pub desk: crate::desk::Desk,
     /// Stable identity of this paper, independent of its display name or slug.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub paper_id: Option<uuid::Uuid>,
@@ -278,6 +280,7 @@ impl Default for Config {
             paper_id: None,
             llm: Default::default(),
             title: "The Deckle Daily".into(),
+            desk: Default::default(),
             design: None,
             sunday_design: None,
             masthead: crate::masthead::MastheadFont::default(),

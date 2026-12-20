@@ -346,7 +346,29 @@ export interface PaperDesign {
   pictures: "original" | "mono" | "none";
 }
 
+export interface Desk {
+  group: boolean;
+  updates: boolean;
+  balanced: boolean;
+  minutes: number;
+  following: string[];
+}
+
+export interface DeskRow {
+  section: string;
+  source: string;
+  title: string;
+  words: number;
+  coverage: {
+    secondary: boolean;
+    following: string | null;
+    change: { previous: string; current: string } | null;
+    reports: { source: string; title: string; duplicate: boolean }[];
+  } | null;
+}
+
 export interface DailyConfig {
+  desk?: Desk;
   design?: PaperDesign;
   sunday_design?: PaperDesign;
   llm?: DailyEditorConfig;
@@ -1678,6 +1700,7 @@ export interface ReaderEdited {
 
 /** One reflowable chapter of the in-memory edition. Paths are EPUB-internal only. */
 export interface NewspaperProof {
+  desk?: DeskRow[];
   face?: string | null;
   front: string[];
   news: string[];

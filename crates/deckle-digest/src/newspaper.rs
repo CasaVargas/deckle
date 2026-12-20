@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, HashSet};
 
 #[derive(Clone, Debug)]
 pub struct EarlierStory {
+    pub teaser: Option<String>,
     pub date: NaiveDate,
     pub section: String,
     pub title: String,
@@ -18,7 +19,7 @@ pub(crate) fn sunday(date: NaiveDate) -> bool {
     date.weekday() == Weekday::Sun
 }
 
-fn terms(title: &str) -> HashSet<String> {
+pub(crate) fn terms(title: &str) -> HashSet<String> {
     const COMMON: &str = "after before from with into this that over about will have more than says what could news live update latest breaking video photos watch today";
     title
         .split(|c: char| !c.is_alphanumeric())
@@ -62,7 +63,13 @@ pub(crate) fn compose(e: &mut Edition, history: &[EarlierStory], edits: &Edits) 
             }
         }
         for article in &mut section.articles {
-            if is_recurring_feature(&article.title) {
+            if article
+                .extra
+                .coverage
+                .as_ref()
+                .is_some_and(|c| c.change.is_some())
+                || is_recurring_feature(&article.title)
+            {
                 continue;
             }
             let words = terms(&article.title);

@@ -695,6 +695,7 @@ fn document(g: &Gathered, t: Type, photos: Photos, print: &PrintPlan, fit: Fit) 
                 .as_deref()
                 .into_iter()
                 .chain(a.extra.earlier.as_deref())
+                .chain(a.extra.desk_lines().iter().map(String::as_str))
             {
                 let mut p = Para::new(vec![d.run(Face::Italic, t.meta(), m)]);
                 p.keep = true;
@@ -898,6 +899,7 @@ fn front_page(d: &mut Doc, g: &Gathered, print: &PrintPlan, ids: &Anchors, fit: 
             .as_deref()
             .into_iter()
             .chain(art.extra.earlier.as_deref())
+            .chain(art.extra.desk_lines().iter().map(String::as_str))
         {
             let mut p = Para::new(vec![d.run(Face::Italic, t.meta(), m)]);
             p.after = t.body * 0.3;

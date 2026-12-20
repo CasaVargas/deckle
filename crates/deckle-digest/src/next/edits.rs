@@ -172,8 +172,10 @@ impl Edits {
         edition: &mut crate::Edition,
         news: &mut Vec<usize>,
         reading: &mut Option<usize>,
+        desk: &crate::desk::Desk,
+        history: &[crate::newspaper::EarlierStory],
     ) {
-        if *self == Self::default() {
+        if *self == Self::default() && desk.is_default() {
             return;
         }
         if let Some(index) = *reading {
@@ -212,10 +214,17 @@ impl Edits {
             }
             s.articles.retain_mut(|a| {
                 a.extra.chosen_lead = self.is_lead(&s.key, &a.title);
-                budget.keep(&s.key, &a.title)
+                if desk.is_default() {
+                    budget.keep(&s.key, &a.title)
+                } else {
+                    !self.omitted(&s.key, &a.title)
+                }
             });
         }
         self.layout.apply(edition, news, *reading);
+        if !desk.is_default() {
+            desk.select(edition, news, self, history);
+        }
         for &i in news.iter() {
             let section = &edition.sections[i];
             if section.articles.is_empty() && section.unavailable.is_none() {

@@ -558,6 +558,7 @@ mod tests {
         e.sections[0].articles[0].meta = Some("Gazette".into());
         e.sections[0].articles[1].title = "Pinehurst council opens playground".into();
         let old = |age, section: &str, title: &str, lead| EarlierStory {
+            teaser: None,
             date: e.date - chrono::Days::new(age),
             section: section.into(),
             title: title.into(),

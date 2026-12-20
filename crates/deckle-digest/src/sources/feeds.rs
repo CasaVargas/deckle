@@ -518,6 +518,7 @@ pub(crate) fn story_body(
         vec![None; x.photos.len()]
     };
     let extra = crate::Extra {
+        coverage: None,
         chosen_lead: false,
         rank: None,
         source: None,

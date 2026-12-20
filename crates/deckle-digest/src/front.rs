@@ -60,6 +60,9 @@ pub fn candidates(g: &Gathered) -> Vec<Candidate> {
             Tier::Feed
         };
         for (a, art) in section.articles.iter().enumerate() {
+            if art.extra.secondary() {
+                continue;
+            }
             if tier != Tier::Reading
                 && is_recurring_feature(art.extra.source.as_ref().map_or(&art.title, |s| &s.title))
             {
@@ -136,7 +139,10 @@ pub fn news_headlines(g: &Gathered, max: usize) -> Vec<(usize, usize)> {
     g.edition
         .headlines(&g.news, usize::MAX)
         .into_iter()
-        .filter(|&(s, a)| !is_recurring_feature(&g.edition.sections[s].articles[a].title))
+        .filter(|&(s, a)| {
+            let art = &g.edition.sections[s].articles[a];
+            !art.extra.secondary() && !is_recurring_feature(&art.title)
+        })
         .take(max)
         .collect()
 }

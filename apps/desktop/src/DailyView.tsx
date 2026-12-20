@@ -9,6 +9,7 @@ import { SMTP_ENV, passwordReason } from "./web/gates";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { setupSavedExport, setupWithRefresh } from "./pressView";
 import { debounce, saveQueue } from "./saveQueue";
+import EditorialDesk from "./EditorialDesk";
 import DesignStudio from "./DesignStudio";
 import { isSunday, styleFor } from "./design";
 import SectionsTab from "./SectionsTab";
@@ -597,7 +598,7 @@ export default function DailyView({
         {switcher}
         {ROOMS.map((r) => (
           <button key={r.key} disabled={pressBusy} className={room === r.key ? "on" : ""} aria-current={room === r.key ? "page" : undefined} onClick={() => setRoom(r.key)}>
-            {r.key === "today" ? t("edition.next") : r.key === "design" ? t("studio.title") : r.title}
+            {r.key === "today" ? t("edition.next") : r.key === "desk" ? t("desk.title") : r.key === "design" ? t("studio.title") : r.title}
           </button>
         ))}
       </nav>
@@ -778,6 +779,11 @@ export default function DailyView({
         )}
 
         {room === "delivery" && <DeliveryTab key={paper} draft={draft} change={change} emailBody={emailBody} setupPress={setupPress} pressBusy={pressBusy} mainTitle={isMain ? null : mainTitle} />}
+
+        {room === "desk" && (next ?
+          <EditorialDesk key={JSON.stringify([paper, next.date, next.locked])} paper={arg} next={next}
+            desk={draft.desk} change={change} saving={saving} disabled={pressBusy || !!running || editing} />
+          : <p role="status">{t("proof.loading")}</p>)}
 
         {room === "design" && <DesignStudio key={paper} paper={arg} draft={draft} next={next}
           change={change} saving={saving} disabled={pressBusy || !!running || editing} />}

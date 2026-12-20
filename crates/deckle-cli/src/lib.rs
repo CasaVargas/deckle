@@ -5828,6 +5828,7 @@ fn gather_options(
         for section in issue.sections.into_iter().filter(|s| is_news(&s.key)) {
             for story in section.stories {
                 history.push(EarlierStory {
+                    teaser: if days == 1 { story.teaser } else { None },
                     date: day,
                     section: section.key.clone(),
                     lead: issue
