@@ -1477,6 +1477,9 @@ fn design_reaches_preview_epub_and_locked_reprints() {
         typography: Typeface::Mixed,
         rules: Rules::Fine,
         pictures: Pictures::None,
+        opening: Opening::Dropcap,
+        quotes: Quotes::Display,
+        separator: Separator::Ornament,
     };
     cfg.sunday_design = Some(review.clone());
     let file = root.path().join("digest.toml");

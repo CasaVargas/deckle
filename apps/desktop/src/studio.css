@@ -61,3 +61,14 @@
 @media (max-width: 680px) {
   .daily-view .daily-tabs { row-gap: 0; }
 }
+.studio-settings .studio-option h3 { margin: 6px 0 8px; padding-top: 15px; border-top: 3px double var(--line); font: 600 20px var(--serif); }
+.studio-page .studio-intro { display: flow-root; }
+.studio-intro[data-opening=strong] { font-weight: bold; }
+.studio-intro[data-opening=dropcap]::first-letter { font-size: 3em; font-weight: bold; }
+.studio-page[data-large=false] .studio-intro[data-opening=dropcap]::first-letter { float: left; line-height: .9; margin: .04em .08em 0 0; }
+.studio-page[data-large=true] .studio-intro[data-opening=dropcap]::first-letter { font-size: 1.55em; }
+.studio-pull { text-align: center; margin: var(--pad) 7%; padding: .5em 4%; border-block: 1px solid; font-size: 1.25em; line-height: 1.2; font-style: italic; text-wrap: balance; }
+.studio-pull[data-quotes=display] { border: 0; font-size: 1.45em; padding: 0; font-style: normal; font-weight: bold; }
+.studio-divider { text-align: center; margin: .85em auto; width: 50%; font-weight: bold; letter-spacing: .14em; }
+.studio-divider[data-separator=line] { border-top: 1px solid; }
+.studio-divider[data-separator=space] { height: 1.6em; margin: 0; }

@@ -29,3 +29,11 @@ test("presets are distinct and a custom treatment clears the selection", () => {
   expect(matches({ ...presets.financial, pictures: "original" }, presets.financial)).toBe(false);
   expect(matches({ ...presets.local, face: undefined }, presets.local)).toBe(false);
 });
+
+test("story styles distinguish presets and the original settings stay conservative", () => {
+  expect(original).toMatchObject({ opening: "plain", quotes: "ruled", separator: "line" });
+  expect(presets.review).toMatchObject({ opening: "dropcap", quotes: "display", separator: "ornament" });
+  for (const field of ["opening", "quotes", "separator"] as const) {
+    expect(matches({ ...presets.review, [field]: original[field] }, presets.review)).toBe(false);
+  }
+});
