@@ -1,22 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { useI18n } from "./i18n";
 import { proofPage } from "./proofPage";
-import type { EditionStory, NewspaperProof, NextPaper } from "./types";
+import { arrange, customize, move } from "./layout";
+import type { IssueEdits, EditionStory, NewspaperProof, NextPaper } from "./types";
 
 interface Props {
   paper: string | null;
   next: NextPaper;
   face: string;
+  disabled: boolean;
+  onProof: (proof: NewspaperProof | null) => void;
+  onEdit: (edits: IssueEdits) => void;
   onSelect: (item: EditionStory) => void;
 }
 
 const front = { section: null as string | null, anchor: "" };
 const readers = ["Paperwhite", "Scribe", "iPad"] as const;
 
-export default function LivePreview({ paper, next, face, onSelect }: Props) {
+export default function LivePreview({ paper, next, face, onSelect, onProof, onEdit, disabled }: Props) {
   const { t } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const change = useRef(onEdit);
+  change.current = onEdit;
   const [reader, setReader] = useState<typeof readers[number]>("Paperwhite");
   const [proof, setProof] = useState<NewspaperProof | null>(null);
   const [position, go] = useState(front);
@@ -33,7 +40,7 @@ export default function LivePreview({ paper, next, face, onSelect }: Props) {
   const loaded = useRef<{ refresh: number; request: Promise<NewspaperProof | null> } | null>(null);
 
   // One initial gather, even when edits land while sources are still loading.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (previousEdits.current !== edits) {
       previousEdits.current = edits;
       go(front);
@@ -59,6 +66,10 @@ export default function LivePreview({ paper, next, face, onSelect }: Props) {
     return () => { active = false; clearTimeout(timer); };
   }, [edits, paper, next.date, position.section, refresh]);
 
+  useLayoutEffect(() => {
+    onProof(busy || error ? null : proof);
+  }, [busy, error, proof, onProof]);
+
   const sections = [{ key: null, title: t("proof.front"), file: "front.xhtml" }, ...(proof?.chapters ?? [])];
   const missing = proof && [next.lead, ...next.tiles, ...next.inside].some((tile) => {
     const item = tile?.story;
@@ -83,6 +94,9 @@ export default function LivePreview({ paper, next, face, onSelect }: Props) {
       table { max-width:100%; table-layout:fixed; }
       tr, figure, .masthead { break-inside:avoid; }
       h1, h2, h3 { break-after:avoid; }
+      input { box-sizing:border-box; width:100%; font:inherit; color:#154c3c; background:#fffef9; border:1px solid currentColor; }
+      [draggable=true] { text-decoration: underline dotted; text-underline-offset: .16em; }
+      [data-over] { outline:2px solid #154c3c; }
       p { orphans:2; widows:2; }
     `;
     let article: HTMLElement;
@@ -123,7 +137,56 @@ export default function LivePreview({ paper, next, face, onSelect }: Props) {
         if (section) go({ section: section.key, anchor });
       }
     };
-    article.onclick = (e) => { e.preventDefault(); if (e.target instanceof HTMLElement) open(e.target); };
+    if (editing && !next.locked && proof.file === "front.xhtml") {
+      let dragged = -1;
+      for (const link of article.querySelectorAll<HTMLAnchorElement>("a[data-target]")) {
+        const key = link.dataset.target!;
+        const index = proof.front.indexOf(key);
+        if (index < 0 || link.closest(".jump")) continue;
+        const story = proof.stories[key];
+        link.draggable = true;
+        link.ondragstart = e => {
+          dragged = index;
+          e.dataTransfer?.setData("text/plain", link.textContent ?? "");
+        };
+        link.ondragend = () => { dragged = -1; };
+        link.ondragover = e => {
+          if (dragged < 0) return;
+          e.preventDefault();
+          link.dataset.over = "";
+        };
+        link.ondragleave = () => { delete link.dataset.over; };
+        link.ondrop = e => {
+          delete link.dataset.over;
+          if (dragged < 0 || dragged === index) return;
+          e.preventDefault();
+          change.current(arrange(next.edits, proof, move(proof.front, dragged, index)));
+        };
+        link.onclick = e => {
+          e.preventDefault();
+          e.stopPropagation();
+          select.current(story);
+          const input = document.createElement("input");
+          input.setAttribute("aria-label", t("layout.headline"));
+          input.maxLength = 240;
+          input.value = link.textContent ?? "";
+          link.replaceWith(input);
+          input.onkeydown = event => {
+            event.stopPropagation();
+            if (event.key === "Escape") input.value = link.textContent ?? "";
+            if (event.key === "Enter" || event.key === "Escape") input.blur();
+          };
+          input.onblur = () => {
+            input.replaceWith(link);
+            const headline = input.value.trim();
+            if (headline && headline !== link.textContent) change.current(customize(next.edits, story, { headline }));
+          };
+          input.focus();
+          input.select();
+        };
+      }
+    }
+    article.onclick = (e) => { if (e.target instanceof HTMLInputElement) return; e.preventDefault(); if (e.target instanceof HTMLElement) open(e.target); };
     article.addEventListener("focusin", (event) => {
       if (event.target instanceof HTMLElement) {
         const x = event.target.getBoundingClientRect().left - frame.getBoundingClientRect().left + frame.scrollLeft;
@@ -145,7 +208,7 @@ export default function LivePreview({ paper, next, face, onSelect }: Props) {
       for (const img of article.querySelectorAll("img")) img.onload = null;
       root.replaceChildren();
     };
-  }, [proof, reader, face, position, error]);
+  }, [proof, reader, face, position, error, editing, next.locked]);
 
   function step(delta: number) {
     const n = pages.index + delta;
@@ -162,13 +225,15 @@ export default function LivePreview({ paper, next, face, onSelect }: Props) {
         <select aria-label={t("proof.reader")} value={reader} onChange={(e) => setReader(e.target.value as typeof reader)}>
           {readers.map((r) => <option key={r}>{r}</option>)}
         </select>
-        <button className="link" disabled={busy} onClick={() => { go(front); setRefresh(refresh + 1); }}>{t("proof.refresh")}</button>
+        {!next.locked && <button className="link" disabled={busy || disabled} aria-pressed={editing} onClick={() => { go(front); setEditing(!editing); }}>{t(editing ? "layout.read" : "layout.edit")}</button>}
+        {!next.locked && <button className="link" disabled={busy || disabled} onClick={() => { go(front); setRefresh(refresh + 1); }}>{t("proof.refresh")}</button>}
       </div>
+      {editing && !next.locked && <p className="small">{t("layout.hint")}</p>}
       {error ? <p className="warn" role="alert">{error}</p> : (
         <div className="proof-mat">
           <div className="proof-sheet">
             {busy && !proof && <div className="proof-loading" role="status">{t("proof.loading")}</div>}
-            <div className="proof-frame" ref={host} inert={busy} onKeyDown={(event) => {
+            <div className="proof-frame" ref={host} inert={busy || disabled} onKeyDown={(event) => {
               if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
                 event.preventDefault();
                 step(event.key === "ArrowLeft" ? -1 : 1);
@@ -182,8 +247,8 @@ export default function LivePreview({ paper, next, face, onSelect }: Props) {
           </div>
         </div>
       )}
-      {!busy && !error && missing && <p className="small" role="status">{t("proof.partial")}</p>}
-      <p className="small muted">{t("proof.note")}</p>
+      {!busy && !error && !next.locked && missing && <p className="small" role="status">{t("proof.partial")}</p>}
+      {!next.locked && <p className="small muted">{t("proof.note")}</p>}
     </div>
   );
 }

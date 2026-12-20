@@ -171,6 +171,10 @@ pub fn build_fresh_noted(
         .with_timezone(&crate::tz::local_tz())
         .date_naive();
 
+    if let Some(g) = crate::next::approval::load(cfg, date).map_err(storage)? {
+        let plain = g.without_nudges();
+        return Ok((render_fresh(cfg, context, &plain)?, plain.notes));
+    }
     // Gather's complete write audit: puzzles saves/prunes/headline harvest, shelf's shown
     // markers/pruning, and the frost cache. Reading is read-only until a scheduled run
     // commits outcomes. Snapshot before any gather work, preserving main/extra semantics.

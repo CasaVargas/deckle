@@ -16,12 +16,30 @@ pub struct Chapter {
 #[derive(Serialize)]
 pub struct Proof {
     pub snapshot: u64,
+    pub front: Vec<String>,
+    pub news: Vec<String>,
+    pub photos: BTreeMap<String, usize>,
     pub file: String,
     pub chapters: Vec<Chapter>,
     pub stories: BTreeMap<String, Story>,
     pub xhtml: String,
     pub css: String,
     pub images: BTreeMap<String, String>,
+}
+
+pub fn compose(
+    original: &Gathered,
+    history: &[crate::newspaper::EarlierStory],
+    edits: &Edits,
+) -> Gathered {
+    let mut g = original.clone();
+    edits.apply(&mut g.edition, &mut g.news, &mut g.reading);
+    g.long_reads.retain(|lr| !edits.omitted("reading", &lr.id));
+    g.reading_outcomes
+        .retain(|(id, _)| !edits.omitted("reading", id));
+    crate::newspaper::compose(&mut g.edition, history, edits);
+    edits.layout.reorder(&mut g);
+    g
 }
 
 pub fn render(
@@ -31,9 +49,8 @@ pub fn render(
     edits: &Edits,
     section: Option<&str>,
 ) -> Proof {
-    let mut g = original.clone();
-    edits.apply(&mut g.edition, &mut g.news, &mut g.reading);
-    crate::newspaper::compose(&mut g.edition, history, edits);
+    let g = compose(original, history, edits);
+    let mut photos = BTreeMap::new();
     let e = &g.edition;
     let plan = crate::front::front_plan(&g);
     let print = crate::print::print_plan(&g, &plan);
@@ -48,17 +65,11 @@ pub fn render(
             file: file.clone(),
         });
         for (j, a) in s.articles.iter().enumerate() {
-            let story = if let Some(id) = &a.extra.saved_id {
-                Story {
-                    section: s.key.clone(),
-                    id: id.clone(),
-                    title: a.title.clone(),
-                }
-            } else if g.news.contains(&i) {
-                Story::news(&s.key, &a.title)
-            } else {
+            if a.extra.saved_id.is_none() && !g.news.contains(&i) {
                 continue;
-            };
+            }
+            let story = crate::next::layout::identity(&s.key, a);
+            photos.insert(format!("{file}#a{}", j + 1), a.photos.len());
             stories.insert(format!("{file}#a{}", j + 1), story);
         }
     }
@@ -106,6 +117,14 @@ pub fn render(
         }
     }
     Proof {
+        front: plan
+            .lead
+            .iter()
+            .chain(&plan.tiles)
+            .map(|&(s, a)| format!("{}#a{}", section_file(s), a + 1))
+            .collect(),
+        news: g.news.iter().map(|&i| e.sections[i].key.clone()).collect(),
+        photos,
         snapshot,
         file,
         chapters,

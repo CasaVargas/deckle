@@ -57,3 +57,12 @@ test("the live reader is opt-in and keeps the issue controls available", () => {
   expect(html).not.toContain("proof-frame");
   expect(html).toContain("News story limit");
 });
+
+test("a locked issue reopens in the reader with no source refresh or editing", () => {
+  const html = render({ locked: true });
+  expect(html).toContain("Unlock edition");
+  expect(html).toContain("proof-frame");
+  expect(html).not.toContain("Reload sources");
+  expect(html).not.toContain("News story limit");
+  expect(html).toContain("Press controls");
+});

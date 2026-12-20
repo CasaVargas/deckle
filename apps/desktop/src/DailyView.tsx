@@ -142,18 +142,20 @@ export default function DailyView({
   }, [arg]);
 
   const editEdition = async (change: EditionChange) => {
-    if (!next || editing || running) return;
+    if (!next || editing || running) return false;
     const token = ++generation.current;
     setEditing(true);
     try {
       const updated = await api.dailyEdit(arg, next.date, change);
       if (token === generation.current) setNext(updated);
+      return token === generation.current;
     } catch (error) {
       onNotice(String(error));
       if (token === generation.current) {
         generation.current++;
         loadNext();
       }
+      return false;
     } finally {
       if (token === generation.current) generation.current++;
       setEditing(false);

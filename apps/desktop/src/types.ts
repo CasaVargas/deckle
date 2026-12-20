@@ -941,7 +941,26 @@ export interface EditionStory {
   title: string;
 }
 
+export type TileSize = "auto" | "headline" | "brief" | "standard" | "feature";
+export interface Design {
+  story: EditionStory;
+  headline: string | null;
+  section: string | null;
+  size: TileSize;
+  photo: number | null;
+  crop: "original" | "wide" | "square";
+}
+export interface Layout { order: EditionStory[]; sections: string[]; designs: Design[] }
+export interface IssueEdits {
+  lead: EditionStory | null;
+  omitted: EditionStory[];
+  limit: number | null;
+  layout?: Layout;
+}
 export type EditionChange =
+  | { replace: IssueEdits }
+  | { lock: { snapshot: number; edits: IssueEdits } }
+  | "unlock"
   | { lead: EditionStory }
   | { omit: EditionStory }
   | { restore: EditionStory }
@@ -988,7 +1007,8 @@ export interface WeekDay {
 }
 
 export interface NextPaper {
-  edits: { lead: EditionStory | null; omitted: EditionStory[]; limit: number | null };
+  edits: IssueEdits;
+  locked?: boolean;
   editError: string | null;
   press: Press;
   paper: string;
@@ -1647,6 +1667,9 @@ export interface ReaderEdited {
 
 /** One reflowable chapter of the in-memory edition. Paths are EPUB-internal only. */
 export interface NewspaperProof {
+  front: string[];
+  news: string[];
+  photos: Record<string, number>;
   snapshot: number;
   file: string;
   chapters: { key: string; file: string; title: string }[];

@@ -109,6 +109,17 @@ pub fn daily_next(paper: Option<String>) -> Result<NextPaper, String> {
     )
 }
 
+use deckle_digest::{Config, Gathered, newspaper::EarlierStory};
+use std::sync::{Arc, Mutex};
+struct Loaded {
+    id: u64,
+    locked: bool,
+    cfg: Config,
+    gathered: Gathered,
+    history: Vec<EarlierStory>,
+}
+static LAST: Mutex<Option<Arc<Loaded>>> = Mutex::new(None);
+
 /// A single, replaceable proof. The snapshot number is only a freshness check. Never
 /// use it to choose a paper or to read another configuration's gathered stories.
 pub fn daily_proof(
@@ -117,25 +128,16 @@ pub fn daily_proof(
     snapshot: Option<u64>,
     section: Option<String>,
 ) -> Result<Option<deckle_digest::render::proof::Proof>, String> {
-    use deckle_digest::{Config, Gathered, newspaper::EarlierStory};
-    use std::sync::{Arc, Mutex};
-    struct Loaded {
-        id: u64,
-        cfg: Config,
-        gathered: Gathered,
-        history: Vec<EarlierStory>,
-    }
-    static LAST: Mutex<Option<Arc<Loaded>>> = Mutex::new(None);
     static ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     static LOAD: Mutex<()> = Mutex::new(());
     let cfg = config_at(&digest_path(), paper.as_deref())?;
     let day = date.parse().map_err(|_| "Invalid edition date")?;
+    let locked = deckle_digest::next::approval::exists(&cfg, day);
     let last = || LAST.lock().unwrap_or_else(|e| e.into_inner());
     let loaded = if let Some(id) = snapshot {
-        let Some(found) = last()
-            .clone()
-            .filter(|s| s.id == id && s.cfg == cfg && s.gathered.edition.date == day)
-        else {
+        let Some(found) = last().clone().filter(|s| {
+            s.locked == locked && s.id == id && s.cfg == cfg && s.gathered.edition.date == day
+        }) else {
             return Ok(None);
         };
         found
@@ -145,9 +147,13 @@ pub fn daily_proof(
             return Ok(None);
         }
         let id = ID.fetch_add(1, Ordering::Relaxed);
-        let (gathered, history) = deckle_cli::gather_proof(&digest_path(), &cfg, day)?;
+        let (gathered, history) = match deckle_digest::next::approval::load(&cfg, day)? {
+            Some(g) => (g, Vec::new()),
+            None => deckle_cli::gather_proof(&digest_path(), &cfg, day)?,
+        };
         let fresh = Arc::new(Loaded {
             id,
+            locked,
             cfg: cfg.clone(),
             gathered,
             history,
@@ -155,7 +161,11 @@ pub fn daily_proof(
         *last() = Some(fresh.clone());
         fresh
     };
-    let edits = deckle_digest::next::edits::load(&cfg, day)?;
+    let edits = if loaded.locked {
+        Default::default()
+    } else {
+        deckle_digest::next::edits::load(&cfg, day)?
+    };
     Ok(Some(deckle_digest::render::proof::render(
         loaded.id,
         &loaded.gathered,
@@ -178,7 +188,33 @@ pub fn daily_edit(
         return Err("The edition date changed. Refresh the paper.".into());
     }
     let cfg = config_at(&digest_path(), paper.as_deref())?;
-    deckle_digest::next::edits::update(&cfg, now().date_naive(), &draft, change)?;
+    use deckle_digest::next::{
+        approval,
+        edits::{self, Change},
+    };
+    match change {
+        Change::Unlock => approval::unlock(&cfg, draft.date)?,
+        Change::Lock { snapshot, edits } => {
+            let loaded = LAST
+                .lock()
+                .map_err(|_| "Preview unavailable")?
+                .clone()
+                .filter(|s| {
+                    !s.locked
+                        && s.id == snapshot
+                        && s.cfg == cfg
+                        && s.gathered.edition.date == draft.date
+                })
+                .ok_or("Reload the preview before locking.")?;
+            if edits != edits::load(&cfg, draft.date)? {
+                return Err("The layout changed. Check the preview.".into());
+            }
+            let g =
+                deckle_digest::render::proof::compose(&loaded.gathered, &loaded.history, &edits);
+            approval::lock(&cfg, &g)?;
+        }
+        other => edits::update(&cfg, now().date_naive(), &draft, other)?,
+    }
     daily_next(paper)
 }
 
@@ -197,6 +233,10 @@ static REFRESHING: AtomicBool = AtomicBool::new(false);
 
 /// Checks the feeds for headlines (each URL at most twice an hour), then the view.
 pub fn daily_next_refresh(paper: Option<String>) -> Result<NextPaper, String> {
+    let view = daily_next(paper.clone())?;
+    if view.locked {
+        return Ok(view);
+    }
     let mut out = Ok(());
     single_flight(&REFRESHING, || {
         out = config_at(&digest_path(), paper.as_deref()).and_then(|cfg| {

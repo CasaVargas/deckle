@@ -965,7 +965,9 @@ fn front_page(d: &mut Doc, g: &Gathered, print: &PrintPlan, ids: &Anchors, fit: 
         d.blocks.push(Block::Rule { thick: 0.4 });
         d.blocks.push(Block::Space(t.body * 0.3));
         for (index, &(s, a)) in plan.tiles.iter().enumerate() {
-            let minutes = plan.feature_minutes.filter(|_| index == 0);
+            use crate::next::layout::Size;
+            let art = &e.sections[s].articles[a];
+            let minutes = plan.minutes(index, art);
             let mut label = format!("  {}", e.sections[s].title);
             if let Some(n) = minutes {
                 label.push_str(&format!(" · {n} min read"));
@@ -992,16 +994,23 @@ fn front_page(d: &mut Doc, g: &Gathered, print: &PrintPlan, ids: &Anchors, fit: 
                 divided: false,
                 after: t.body * 0.35,
             });
+            if (minutes.is_some() || matches!(art.extra.size, Size::Brief | Size::Standard))
+                && let Some(deck) = &art.teaser
+            {
+                let length = match art.extra.size {
+                    Size::Brief => 80,
+                    Size::Standard => 180,
+                    _ => 150,
+                };
+                let mut p = Para::new(vec![d.run(
+                    Face::Regular,
+                    t.body,
+                    &crate::print::shorten(deck, length),
+                )]);
+                p.after = t.body * 0.5;
+                d.para(p);
+            }
             if minutes.is_some() {
-                if let Some(deck) = &e.sections[s].articles[a].teaser {
-                    let mut p = Para::new(vec![d.run(
-                        Face::Regular,
-                        t.body,
-                        &crate::print::shorten(deck, 150),
-                    )]);
-                    p.after = t.body * 0.5;
-                    d.para(p);
-                }
                 d.blocks.push(Block::Rule { thick: 0.6 });
                 d.blocks.push(Block::Space(t.body * 0.4));
             }

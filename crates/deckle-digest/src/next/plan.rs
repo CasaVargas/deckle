@@ -82,6 +82,7 @@ pub struct PlanRow {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NextPaper {
+    pub locked: bool,
     pub edits: Edits,
     pub edit_error: Option<String>,
     pub press: Press,
@@ -860,7 +861,49 @@ pub fn plan_with(i: &Inputs, choices: Result<Edits, String>) -> NextPaper {
     let planned: Vec<usize> = on.iter().map(|r| r.planned).collect();
     let plan: Vec<PlanRow> = on.into_iter().map(|r| r.row).collect();
     let pages = estimate(&plan, &planned, i.history, cfg);
+    let layout = &edits.layout;
+    if *layout != Default::default() {
+        for tile in lead_tile.iter_mut().chain(&mut tiles).chain(&mut inside) {
+            let Some(story) = &tile.story else { continue };
+            if let Some(d) = layout
+                .designs
+                .iter()
+                .find(|d| d.story.matches(&story.section, &story.id))
+            {
+                if let Some(title) = &d.headline {
+                    tile.title = Some(title.clone());
+                }
+                if let Some(row) = plan.iter().find(|r| Some(&r.key) == d.section.as_ref()) {
+                    tile.kicker = row.name.clone();
+                }
+            }
+        }
+        let count = tiles.iter().filter(|t| t.story.is_some()).count();
+        tiles.append(&mut inside);
+        tiles.sort_by_key(|t| {
+            let rank = t.story.as_ref().and_then(|s| {
+                layout
+                    .order
+                    .iter()
+                    .position(|item| item.matches(&s.section, &s.id))
+            });
+            let section = layout.sections.iter().position(|k| k == &t.key);
+            (
+                t.story.is_none(),
+                rank.unwrap_or(usize::MAX),
+                section.unwrap_or(usize::MAX),
+            )
+        });
+        let mut rest = tiles.split_off(count);
+        let late = rest
+            .iter()
+            .position(|t| t.story.is_none())
+            .unwrap_or(rest.len());
+        tiles.extend(rest.split_off(late));
+        inside = rest;
+    }
     NextPaper {
+        locked: super::approval::exists(cfg, date),
         edits,
         edit_error,
         paper: cfg.title.clone(),

@@ -1345,3 +1345,106 @@ fn live_proof_reflows_the_same_snapshot_without_refetching() {
     assert!(restored.xhtml.contains("1 article you saved"));
     assert_eq!(restored.stories["s1.xhtml#a1"].id, "1");
 }
+
+#[test]
+fn layout_survives_lock_and_offline_delivery() {
+    use deckle_digest::{
+        GatherOptions, build_gathered, gather_with,
+        next::{
+            approval,
+            edits::{self, Change, Edits},
+            layout::{Crop, Design, Size},
+        },
+        render::proof::{compose, render},
+    };
+    let root = tempfile::tempdir().unwrap();
+    let mut setup = Setup::new();
+    setup.cfg.sections = vec![SectionKind::Feeds];
+    setup.cfg.full_text = false;
+    setup.cfg.press_path = Some(root.path().join("press.json"));
+    setup.cfg.reading.queue_path = Some(root.path().join("reading.jsonl"));
+    let net = Counting::new();
+    let date = setup.plan().date;
+    let mut raw = gather_with(
+        &setup.cfg,
+        date,
+        t0(),
+        &net,
+        &GatherOptions {
+            defer_edits: true,
+            ..Default::default()
+        },
+    );
+    let calls = net.count();
+    raw.edition.sections.push(deckle_digest::Section {
+        key: "feeds:Metro".into(),
+        title: "Metro".into(),
+        articles: vec![deckle_digest::Article {
+            title: "Another story".into(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+    raw.news.push(1);
+    let base = render(4, &raw, &[], &Edits::default(), None);
+    let chosen = base.stories["s1.xhtml#a3"].clone();
+    let mut edits = Edits {
+        lead: Some(base.stories["s1.xhtml#a2"].clone()),
+        ..Default::default()
+    };
+    edits.layout.order.push(chosen.clone());
+    edits.layout.sections = vec!["feeds:Metro".into()];
+    edits.layout.designs.push(Design {
+        story: chosen.clone(),
+        headline: Some("Rail & road <today>".into()),
+        section: Some("feeds:Metro".into()),
+        size: Size::Feature,
+        photo: None,
+        crop: Crop::Original,
+    });
+    let page = render(4, &raw, &[], &edits, None);
+    assert_eq!(page.news[0], "feeds:Metro");
+    assert_eq!(page.stories[&page.front[1]], chosen);
+    assert_eq!(page.front[1], "s1.xhtml#a2");
+    assert!(page.xhtml.contains("Rail &amp; road &lt;today&gt;"));
+    assert!(page.xhtml.contains("class=\"feature\""));
+    let g = compose(&raw, &[], &edits);
+    approval::lock(&setup.cfg, &g).unwrap();
+    assert!(setup.plan().locked);
+    assert!(
+        approval::load(&setup.cfg, date.succ_opt().unwrap())
+            .unwrap()
+            .is_none()
+    );
+    assert!(edits::update(&setup.cfg, date, &setup.plan(), Change::Reset).is_err());
+    assert!(approval::lock(&setup.cfg, &raw).is_err());
+    let build = || {
+        build_gathered(
+            &setup.cfg,
+            date,
+            t0(),
+            root.path(),
+            &net,
+            &Default::default(),
+        )
+    };
+    let (report, reopened) = build().unwrap();
+    let front = deckle_core::epub::EpubReader::open(&report.epub)
+        .unwrap()
+        .read_string("OEBPS/front.xhtml")
+        .unwrap();
+    assert_eq!(page.xhtml, front);
+    assert_eq!(
+        render(5, &reopened, &[], &Edits::default(), None).xhtml,
+        front
+    );
+    std::fs::write(
+        root.path().join(format!("edition-{date}.json.gz")),
+        b"damaged",
+    )
+    .unwrap();
+    assert!(build().is_err());
+    assert_eq!(calls, net.count());
+    approval::unlock(&setup.cfg, date).unwrap();
+    assert!(!setup.plan().locked);
+}

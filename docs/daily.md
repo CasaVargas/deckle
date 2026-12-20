@@ -50,7 +50,7 @@ for a later day.
 - Enter a **News story limit** and choose **Apply**. The news fills in section order, keeping
   a spot for a chosen news lead. Clear the field and apply to go back to the section limits.
   Saved reading, weather and puzzles are separate. The length is an estimate in Paperwhite pages.
-- **Reset edition** clears all three choices. To change every issue, use **Sections**.
+- **Reset edition** clears those choices and this issue’s layout. To change every issue, use **Sections**.
 
 Open **More headlines** below the front page to edit stories from inside the paper.
 Use **Keep as lead** to hold the current lead even if a newer story arrives.
@@ -74,9 +74,42 @@ The preview uses the EPUB layout. Paperwhite and Scribe show grayscale pages. Th
 iPad view keeps available color. The device sizes are approximate and the counter is
 for the current section. Fonts and page breaks can differ on your reader.
 
-Deckle keeps one preview in memory. Opening a new one replaces it. The preview skips
+Deckle keeps one open preview in memory. Opening a new one replaces it. The preview skips
 the AI editor and leaves your reading queue, puzzles and delivery schedule alone.
-**Build preview file** still builds a file with the usual settings and current sources.
+For an unlocked edition, **Build preview file** still uses the usual settings and current sources.
+
+### Lay out the issue
+
+Choose **Edit headlines** in Live preview. Click a front-page headline, type a new one
+and press Enter to save or Esc to cancel. Drag a headline onto another to move it.
+**Read** turns the links back on. The list beside the page also has up and down buttons.
+The first story leads. Reordering pins the lead and the order for this issue.
+
+Select a story in the list or the story menu. Give a front-page tile a headline alone,
+a brief or a standard opening, or a wide feature. The lead has its own opening. If the
+lead has photos, choose one by number and keep the original shape or crop the center
+to a square or wide picture. The EPUB preview shows the result. Other formats can
+lay out the same stories differently.
+
+Move a news story to another news section with **Section**. Saved reading stays in
+Your Reading. Use **Section order** to move whole sections. **Undo** and **Redo**
+work while the editor stays open. **Layout templates** saves section order and tile
+sizes by position on this device or browser. Choose a saved name to apply it to the
+current stories. Templates leave headlines and photos with the original edition.
+
+### Lock edition
+
+Choose **Lock edition** when the preview is ready. Deckle keeps the stories, photos,
+weather and puzzles shown for that paper and date. Check for missing stories first.
+Locking does not send anything. Builds and scheduled delivery for that date use the
+saved issue, skipping fresh source gathering and the AI editor. **Send today’s paper**
+still uses today’s date. Locking tomorrow’s issue won’t change today’s.
+
+**Unlock edition** discards the snapshot and reloads sources with your dated edits.
+The snapshot is a compressed JSON file named `edition-YYYY-MM-DD.json.gz` beside
+`edition-edits.json`. It can include private reading and subscription content. It stays
+on the machine that builds the paper until unlocked or removed. A damaged snapshot
+stops the build. A missing snapshot means the issue is unlocked.
 
 **Save to tomorrow's paper.** Anything you save during the day prints in the next edition as
 *Your Reading*, whole and with its photos; pieces over 4,000 words become their own book that rides

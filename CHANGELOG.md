@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Lay out and lock the Daily.** Drag front-page stories into order, rewrite headlines,
+  choose story sizes and a lead photo, and rearrange sections. Undo a change or save a
+  layout for another day. Lock the issue to deliver the stories you previewed, even if
+  the feeds change before morning.
+
 - **Live preview in the Daily.** Read the next edition as you edit it. Follow a headline
   to its story, turn pages or switch reader sizes. Changes use the stories already loaded.
   The old Preview button is now **Build preview file**.

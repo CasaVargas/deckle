@@ -5797,14 +5797,13 @@ pub fn gather_proof(
     let mut options = gather_options(cfg, date);
     let history = std::mem::take(&mut options.history);
     options.defer_edits = true;
-    let mut g = deckle_digest::gather_with(
+    let g = deckle_digest::gather_with(
         &local,
         date,
         deckle_digest::chrono::Utc::now(),
         &net,
         &options,
     );
-    g.long_reads.clear();
     Ok((g, history))
 }
 

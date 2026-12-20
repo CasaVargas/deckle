@@ -60,7 +60,9 @@ pub fn candidates(g: &Gathered) -> Vec<Candidate> {
             Tier::Feed
         };
         for (a, art) in section.articles.iter().enumerate() {
-            if tier != Tier::Reading && is_recurring_feature(&art.title) {
+            if tier != Tier::Reading
+                && is_recurring_feature(art.extra.source.as_ref().map_or(&art.title, |s| &s.title))
+            {
                 continue;
             }
             out.push(Candidate {
@@ -84,6 +86,15 @@ pub struct FrontPlan {
 }
 
 impl FrontPlan {
+    /// A feature can be placed anywhere by the editor. Automatic features go first.
+    pub(crate) fn minutes(&self, index: usize, article: &crate::Article) -> Option<usize> {
+        if article.extra.size == crate::next::layout::Size::Feature {
+            Some(crate::print::words(&article.body).div_ceil(220).max(1))
+        } else {
+            self.feature_minutes.filter(|_| index == 0)
+        }
+    }
+
     /// Whether the front page already prints this story (as the lead or a tile).
     pub fn contains(&self, s: usize, a: usize) -> bool {
         self.lead == Some((s, a)) || self.tiles.contains(&(s, a))
@@ -138,6 +149,27 @@ pub fn front_plan(g: &Gathered) -> FrontPlan {
         .filter(|&t| Some(t) != lead)
         .take(TILES)
         .collect();
+    let mut ranked: Vec<_> = candidates(g)
+        .into_iter()
+        .filter_map(|c| {
+            let pos = (c.section, c.article);
+            let rank = g.edition.sections[c.section].articles[c.article]
+                .extra
+                .rank?;
+            (Some(pos) != lead).then_some((rank, pos))
+        })
+        .collect();
+    if !ranked.is_empty() {
+        ranked.sort_by_key(|p| p.0);
+        tiles.retain(|t| !ranked.iter().any(|p| p.1 == *t));
+        tiles.splice(0..0, ranked.into_iter().map(|p| p.1));
+        tiles.truncate(TILES);
+        return FrontPlan {
+            lead,
+            tiles,
+            feature_minutes: None,
+        };
+    }
     let sunday = crate::newspaper::sunday(g.edition.date);
     let mut choices = tiles.clone();
     if sunday && let Some(s) = g.reading {

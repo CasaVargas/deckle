@@ -102,7 +102,7 @@ pub fn is_edition_name(name: &str, prefix: &str) -> bool {
         && (name.ends_with(".kfx") || name.ends_with(".epub"))
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Article {
     pub title: String,
     /// Small line under the headline: source, time, drawing date.
@@ -124,8 +124,11 @@ pub struct Article {
 }
 
 /// The parts of a story the edition bundle carries and the EPUB doesn't.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Extra {
+    pub source: Option<next::edits::Story>,
+    pub rank: Option<usize>,
+    pub size: next::layout::Size,
     /// Local editorial metadata. It never goes into an exported bundle.
     pub saved_id: Option<String>,
     pub chosen_lead: bool,
@@ -140,7 +143,7 @@ pub struct Extra {
     pub access: publisher::Access,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct PhotoExtra {
     /// The photo in color at up to 2400 px, when a bundle wanted it.
     pub master: Option<Vec<u8>>,
@@ -177,7 +180,7 @@ impl Article {
     }
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Section {
     /// AI-written news brief; empty unless the optional editor succeeded.
     pub brief: Vec<String>,
@@ -195,7 +198,7 @@ pub struct Section {
     pub puzzle: Option<puzzle::PuzzleData>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Edition {
     /// A layout for big type (many papers §6): the large-print stylesheet and the strip as a list.
     pub large_print: bool,
@@ -205,6 +208,7 @@ pub struct Edition {
     /// "Clear · 74°/40°F · 0% rain", for the front page and the cover.
     pub weather_line: Option<String>,
     /// The face the paper's name is drawn in on the cover and the PDF.
+    #[serde(skip)]
     pub masthead: masthead::Masthead,
     pub sections: Vec<Section>,
     /// Pictures pages show, `(href, PNG)` inside `OEBPS/`: the weather icons.
@@ -356,7 +360,7 @@ impl BuildReport {
 }
 
 /// A gathered edition plus which of its sections carry news stories (for the headlines).
-#[derive(Clone)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct Gathered {
     pub edition: Edition,
     pub news: Vec<usize>,
@@ -407,7 +411,7 @@ pub struct NamingCandidate {
 }
 
 /// What the editor called a candidate: a clean name and a search that finds it.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, serde::Deserialize)]
 pub struct Naming {
     pub key: String,
     pub name: String,
@@ -790,6 +794,7 @@ pub fn gather_with_editor(
         &opts.naming,
     );
     newspaper::compose(&mut gathered.edition, &opts.history, &edits);
+    edits.layout.reorder(&mut gathered);
     // What Deckle noticed, as the last pages, each its own section so a tap can be told apart
     // (interests design §7, §15); never news, never in the editor's prompt.
     if cfg.learning.enabled && cfg.learning.nudges {
@@ -836,7 +841,17 @@ pub fn build_gathered(
     net: &dyn Net,
     opts: &GatherOptions,
 ) -> Result<(BuildReport, Gathered), String> {
-    let gathered = gather_with(cfg, date, now, net, opts);
+    let gathered = match next::approval::load(cfg, date)? {
+        Some(g) => {
+            next::approval::record_puzzle(
+                cfg,
+                &g,
+                now.with_timezone(&tz::local_tz()).date_naive(),
+            )?;
+            g
+        }
+        None => gather_with(cfg, date, now, net, opts),
+    };
     let stem = edition_stem(cfg, date);
     let path = out_dir.join(format!("{stem}.epub"));
     // The Kindle's paper: gray for e-ink, in color once a color Kindle has been seen.

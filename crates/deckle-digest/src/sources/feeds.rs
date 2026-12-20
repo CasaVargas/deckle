@@ -519,6 +519,9 @@ pub(crate) fn story_body(
     };
     let extra = crate::Extra {
         chosen_lead: false,
+        rank: None,
+        source: None,
+        size: Default::default(),
         earlier: None,
         saved_id: None,
         photos: fetched

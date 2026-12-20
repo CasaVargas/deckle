@@ -71,7 +71,10 @@ finish. Deckle sets one each morning:
   news limit. The page estimate changes with your choices. Saved articles you leave out wait
   for the next paper. [How it works](docs/daily.md#edit-one-edition).
 - **[Live preview](docs/daily.md#live-preview).** Turn pages, open a story and make it
-  the lead. The page changes as you edit. Try the layout at Paperwhite, Scribe or iPad size.
+  the lead. Drag headlines into order, rewrite one, crop the lead photo or give a story more
+  space. Save a layout to use again. Try it at Paperwhite, Scribe or iPad size.
+- **[Lock edition](docs/daily.md#lock-edition).** Keep the paper you approved for that date.
+  New headlines won’t replace your choices before delivery.
   **Build preview file** makes a copy for your reader.
 - **Follow a story.** A related headline from the past week appears under today's news,
   with its date. Deckle checks the papers you kept on this computer.
@@ -319,7 +322,7 @@ Converting and sending a book is offline. Deckle goes online only for:
 |---|---|---|
 | Update check (`latest.json` from this repo's Releases); the update itself only when you click Update | each launch | on |
 | Word Wise dictionary (12 MB, from this repo's Releases) | once, the first time a book gets Word Wise | on |
-| Live preview loads the Daily’s sources, including saved links | when you open it or choose Reload sources | off until opened |
+| Live preview loads the Daily’s sources, including saved links | when you open an unlocked preview or choose Reload sources | off until opened |
 | The Daily's sources, and optional email delivery through your own SMTP account | each edition | off until you set it up |
 | An AI model for X-Ray, chapter recaps, the Daily's editor, or a puzzle book's clues and theme; nowhere online when it runs on this computer | each book, edition or puzzle book that uses it | off |
 | The local model itself, downloaded by Ollama | when you press **Download** in Settings → AI, or run `deckle llm pull` | only when you ask |

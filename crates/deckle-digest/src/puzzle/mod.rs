@@ -212,7 +212,7 @@ pub fn today<'s>(
 
 /// The puzzle page as data, for a native reader (edition bundle design §6.6): today's, with
 /// its answers, and yesterday's when there was one.
-#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct PuzzleData {
     pub today: store::Puzzle,
     pub yesterday: Option<store::Puzzle>,

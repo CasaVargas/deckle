@@ -32,6 +32,8 @@ impl Story {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Edits {
+    #[serde(default)]
+    pub layout: super::layout::Layout,
     pub lead: Option<Story>,
     pub omitted: Vec<Story>,
     pub limit: Option<usize>,
@@ -46,6 +48,9 @@ pub enum Change {
     Limit(Option<usize>),
     Automatic,
     Reset,
+    Replace(Edits),
+    Lock { snapshot: u64, edits: Edits },
+    Unlock,
 }
 
 pub(crate) fn path(cfg: &Config) -> PathBuf {
@@ -65,6 +70,9 @@ pub fn update(
     draft: &super::plan::NextPaper,
     change: Change,
 ) -> Result<(), String> {
+    if super::approval::exists(cfg, draft.date) {
+        return Err("Unlock the edition before editing.".into());
+    }
     let path = path(cfg);
     let mut issues = deckle_core::state_file::read::<Issues>(&path)?.unwrap_or_default();
     issues.retain(|d, _| *d >= today);
@@ -83,6 +91,16 @@ pub fn update(
         return Err("This headline is no longer in the draft.".into());
     }
     match change {
+        Change::Replace(next) => {
+            next.layout.validate()?;
+            if next.limit == Some(0) {
+                return Err("Choose at least one news story.".into());
+            }
+            *edits = next;
+        }
+        Change::Lock { .. } | Change::Unlock => {
+            return Err("Use the live preview to lock this edition.".into());
+        }
         Change::Reset => *edits = Edits::default(),
         Change::Automatic => edits.lead = None,
         Change::Lead(s) => edits.lead = Some(s),
@@ -196,8 +214,12 @@ impl Edits {
                 a.extra.chosen_lead = self.is_lead(&s.key, &a.title);
                 budget.keep(&s.key, &a.title)
             });
-            if s.articles.is_empty() {
-                empty.push(index);
+        }
+        self.layout.apply(edition, news, *reading);
+        for &i in news.iter() {
+            let section = &edition.sections[i];
+            if section.articles.is_empty() && section.unavailable.is_none() {
+                empty.push(i)
             }
         }
         if let Some(i) = *reading
@@ -206,8 +228,8 @@ impl Edits {
         {
             *reading = None;
             empty.push(i);
-            empty.sort_unstable();
         }
+        empty.sort_unstable();
         for index in empty.into_iter().rev() {
             edition.sections.remove(index);
             news.retain(|i| *i != index);

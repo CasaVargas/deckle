@@ -322,55 +322,76 @@ fn front_page(
             }
         }
     }
+    use crate::next::layout::Size;
     let mut tiles = plan.tiles.as_slice();
-    if let Some(minutes) = plan.feature_minutes {
-        let (s, a) = tiles[0];
-        tiles = &tiles[1..];
-        let section = &e.sections[s];
-        let article = &section.articles[a];
-        let label = if sunday { "Sunday reading" } else { "In depth" };
-        body.push_str(&format!(
-            "<div class=\"feature\"><p class=\"label\">{label} · {} · {minutes} min read</p>\n\
+    while let Some(&(s, a)) = tiles.first() {
+        let index = plan.tiles.len() - tiles.len();
+        if let Some(minutes) = plan.minutes(index, &e.sections[s].articles[a]) {
+            let section = &e.sections[s];
+            let article = &section.articles[a];
+            let label = if sunday { "Sunday reading" } else { "In depth" };
+            body.push_str(&format!(
+                "<div class=\"feature\"><p class=\"label\">{label} · {} · {minutes} min read</p>\n\
              <h2 id=\"t{s}-{a}\">{}</h2>\n",
-            esc(&section.title),
-            link(s, a)
-        ));
-        if !article.photos.is_empty() {
-            let alt = article
-                .extra
-                .photos
-                .first()
-                .and_then(|p| p.alt.as_deref())
-                .unwrap_or("");
-            body.push_str(&format!(
-                "<img src=\"{}\" alt=\"{}\"/>\n",
-                photo_file(s, a, 0),
-                esc(alt)
+                esc(&section.title),
+                link(s, a)
             ));
+            if !article.photos.is_empty() {
+                let alt = article
+                    .extra
+                    .photos
+                    .first()
+                    .and_then(|p| p.alt.as_deref())
+                    .unwrap_or("");
+                body.push_str(&format!(
+                    "<img src=\"{}\" alt=\"{}\"/>\n",
+                    photo_file(s, a, 0),
+                    esc(alt)
+                ));
+            }
+            if let Some(deck) = &article.teaser {
+                body.push_str(&format!(
+                    "<p>{}</p>\n",
+                    esc(&crate::print::shorten(deck, 180))
+                ));
+            }
+            if let Some(source) = &article.meta {
+                body.push_str(&format!("<p class=\"meta\">{}</p>\n", esc(source)));
+            }
+            body.push_str("</div>\n");
+            tiles = &tiles[1..];
+            continue;
         }
-        if let Some(deck) = &article.teaser {
-            body.push_str(&format!(
-                "<p>{}</p>\n",
-                esc(&crate::print::shorten(deck, 180))
-            ));
-        }
-        if let Some(source) = &article.meta {
-            body.push_str(&format!("<p class=\"meta\">{}</p>\n", esc(source)));
-        }
-        body.push_str("</div>\n");
-    }
-    if !tiles.is_empty() {
+        let count = tiles
+            .iter()
+            .take_while(|&&(s, a)| e.sections[s].articles[a].extra.size != Size::Feature)
+            .count();
         body.push_str("<table class=\"cols\">\n");
-        for row in tiles.chunks(2) {
+        for row in tiles[..count].chunks(2) {
             body.push_str("<tr>");
             for &(s, a) in row {
-                body.push_str(&format!(
-                    "<td><p class=\"label\">{}</p><a id=\"t{s}-{a}\" href=\"{}#a{}\">{}</a>{}</td>",
-                    esc(&e.sections[s].title),
-                    section_file(s),
-                    a + 1,
-                    esc(&e.sections[s].articles[a].title),
+                let art = &e.sections[s].articles[a];
+                let mut detail = if art.extra.size == Size::Headline {
+                    String::new()
+                } else {
                     tile_meta(s, a)
+                };
+                if matches!(art.extra.size, Size::Standard | Size::Brief)
+                    && let Some(deck) = &art.teaser
+                {
+                    let length = if art.extra.size == Size::Brief {
+                        80
+                    } else {
+                        180
+                    };
+                    detail.push_str(&format!(
+                        "<p>{}</p>",
+                        esc(&crate::print::shorten(deck, length))
+                    ));
+                }
+                body.push_str(&format!(
+                    "<td><p class=\"label\">{}</p><a id=\"t{s}-{a}\" href=\"{}#a{}\">{}</a>{detail}</td>",
+                    esc(&e.sections[s].title), section_file(s), a+1, esc(&art.title)
                 ));
             }
             if row.len() == 1 {
@@ -379,6 +400,7 @@ fn front_page(
             body.push_str("</tr>\n");
         }
         body.push_str("</table>\n");
+        tiles = &tiles[count..];
     }
     body.push_str("<h2>Inside today</h2>\n<ul class=\"index\">\n");
     for (i, s) in e.sections.iter().enumerate() {

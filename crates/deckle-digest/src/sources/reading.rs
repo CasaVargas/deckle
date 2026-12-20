@@ -18,7 +18,7 @@ pub const READS_PREFIX: &str = "deckle-reads-";
 const WORDS_PER_MINUTE: usize = 230;
 
 /// A saved article that became its own book.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct LongRead {
     pub id: String,
     pub title: String,
