@@ -239,6 +239,7 @@ commands! { ctx;
     daily_edit { paper: Option<String>, date: String, change: deckle_digest::next::edits::Change } => next::daily_edit(paper,date,change),
     daily_next { paper: Option<String> } => next::daily_next(paper),
     daily_next_refresh { paper: Option<String> } => next::daily_next_refresh(paper),
+    daily_proof { paper: Option<String>, date: String, snapshot:Option<u64>, section:Option<String> } => next::daily_proof(paper,date,snapshot,section),
     daily_run { send: bool, paper: Option<String>, date:Option<deckle_digest::chrono::NaiveDate> } =>
         daily::daily_run(ctx.events.clone(), ctx.exe.clone(), send, paper,date),
     daily_save { config: Config, paper: Option<String> } => {

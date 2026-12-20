@@ -49,3 +49,11 @@ test("a damaged edits file leaves the press available and hides editing controls
   expect(html).not.toContain("News story limit");
   expect(html).toContain("Press controls");
 });
+
+test("the live reader is opt-in and keeps the issue controls available", () => {
+  const html = render({});
+  expect(html).toContain('aria-pressed="true">Headlines');
+  expect(html).toContain('aria-pressed="false">Live preview');
+  expect(html).not.toContain("proof-frame");
+  expect(html).toContain("News story limit");
+});

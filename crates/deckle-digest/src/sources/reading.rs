@@ -241,10 +241,7 @@ pub fn section(
             article.extra.saved_id = Some(e.id.clone());
         }
     }
-    let kicker = match articles.len() {
-        1 => "1 article you saved".to_owned(),
-        n => format!("{n} articles you saved"),
-    };
+    let kicker = saved_count(articles.len());
     let section = Section {
         weather: None,
         puzzle: None,
@@ -256,6 +253,13 @@ pub fn section(
         unavailable: None,
     };
     (section, long_reads, outcomes)
+}
+
+pub(crate) fn saved_count(count: usize) -> String {
+    match count {
+        1 => "1 article you saved".to_owned(),
+        n => format!("{n} articles you saved"),
+    }
 }
 
 #[cfg(test)]

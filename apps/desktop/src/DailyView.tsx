@@ -608,6 +608,7 @@ export default function DailyView({
           <TomorrowsPaper
             key={paper + next?.date}
             next={next}
+            paper={arg}
             masthead={draft.masthead}
             onSections={() => setRoom("sections")}
             locked={planLocked || editing || !!running || pressBusy}

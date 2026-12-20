@@ -374,6 +374,8 @@ pub struct Gathered {
 /// What a caller knows that the config doesn't.
 #[derive(Clone, Debug, Default)]
 pub struct GatherOptions {
+    /// Retain all candidates for the in-memory proof. Its edits are applied on each render.
+    pub defer_edits: bool,
     pub history: Vec<newspaper::EarlierStory>,
     /// The Kindle's own progress fraction may print as "about N%" on From Your Shelf (set from
     /// `deckle_shelf::KINDLE_FRACTION_OK`, which this crate can't see).
@@ -506,10 +508,14 @@ pub fn gather_with_editor(
             .unwrap_or_else(reading::ReadingQueue::default_path),
     );
     // Saved articles are the main paper's (many papers §3): another paper never prints them.
-    let edits = next::edits::load(cfg, date).unwrap_or_else(|e| {
-        notes.push(format!("Could not read edition edits: {e}"));
+    let edits = if opts.defer_edits {
         Default::default()
-    });
+    } else {
+        next::edits::load(cfg, date).unwrap_or_else(|e| {
+            notes.push(format!("Could not read edition edits: {e}"));
+            Default::default()
+        })
+    };
     let mut saved = match cfg.paper {
         None => queue.for_edition(date, cfg.reading.max_items),
         Some(_) => Vec::new(),

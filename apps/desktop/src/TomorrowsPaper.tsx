@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import LivePreview from "./LivePreview";
 import { DATE_LOCALE, useI18n } from "./i18n";
 import { loadMastheadFonts } from "./mastheadFonts";
 import { faceFamily, mastheadChoice } from "./mastheadView";
@@ -10,6 +11,7 @@ const same = (a: EditionStory | null, b: EditionStory | null) =>
 
 interface Props {
   next: NextPaper | null;
+  paper?: string | null;
   masthead?: string;
   locked: boolean;
   onChange: (change: EditionChange) => void;
@@ -17,8 +19,10 @@ interface Props {
   children: ReactNode;
 }
 
-export default function TomorrowsPaper({ next, masthead, locked, onChange, onSections, children }: Props) {
+export default function TomorrowsPaper({ next, paper = null, masthead, locked, onChange, onSections, children }: Props) {
   const { t, locale } = useI18n();
+  const [live, setLive] = useState(false);
+  const [unlisted, setUnlisted] = useState(false);
   const [selection, select] = useState<EditionStory | null>(null);
   const editor = useRef<HTMLDivElement>(null);
   useEffect(loadMastheadFonts, []);
@@ -27,12 +31,14 @@ export default function TomorrowsPaper({ next, masthead, locked, onChange, onSec
   const late = next?.tiles.filter((tile) => tile.dashed) ?? [];
   const lead = next?.lead;
   const inside = next?.inside ?? [];
-  const selected = [lead, ...stories, ...inside].find((tile) => same(tile?.story ?? null, selection)) ?? lead;
+  const editable = [lead, ...stories, ...inside].filter((tile): tile is Tile => !!tile?.story);
+  const selected = unlisted && live ? null : editable.find((tile) => same(tile.story, selection)) ?? lead;
   const story = selected?.story;
   const edits = next?.edits;
   const changed = edits && (edits.lead || edits.omitted.length > 0 || edits.limit !== null);
   const pinned = same(edits?.lead ?? null, lead?.story ?? null);
   const language = DATE_LOCALE[locale];
+  const family = `${faceFamily(face === "file" ? "consent" : face)}, ui-serif, Georgia, serif`;
 
   function headline(tile: Tile) {
     const item = tile.story;
@@ -58,29 +64,40 @@ export default function TomorrowsPaper({ next, masthead, locked, onChange, onSec
       <section className="tomorrow" id="tomorrows-paper" aria-label={t("edition.next")}>
         {next && (
           <>
-            <article className="front">
-              <div className="ears"><span>№ {next.number}</span><span>{next.place}</span></div>
-              <div className="masthead-name" style={{ fontFamily: `${faceFamily(face === "file" ? "consent" : face)}, ui-serif, Georgia, serif` }}>
-                {next.paper}
-              </div>
-              <div className="dateband">
-                {new Date(next.date + "T00:00:00Z").toLocaleDateString(language, { dateStyle: "full", timeZone: "UTC" })}
-              </div>
-              {lead && headline(lead)}
-              <div className="tiles">{stories.map(headline)}</div>
-              {(next.weather || late.length > 0) && (
-                <div className="late-slots">
-                  {next.weather && <span>{t("edition.weather")}</span>}
-                  {late.map((tile, i) => <span key={i}>{tile.kicker}</span>)}
+            <div className="proof-mode seg">
+              <button className={live ? "" : "on"} aria-pressed={!live} onClick={() => { setLive(false); setUnlisted(false); }}>{t("proof.headlines")}</button>
+              <button className={live ? "on" : ""} aria-pressed={live} disabled={locked && !live} onClick={() => setLive(true)}>{t("proof.live")}</button>
+            </div>
+            {live ? (
+              <LivePreview paper={paper} next={next} face={family} onSelect={(item) => {
+                setUnlisted(!editable.some((tile) => same(tile.story, item)));
+                select(item);
+              }} />
+            ) : <>
+              <article className="front">
+                <div className="ears"><span>№ {next.number}</span><span>{next.place}</span></div>
+                <div className="masthead-name" style={{ fontFamily: family }}>
+                  {next.paper}
                 </div>
+                <div className="dateband">
+                  {new Date(next.date + "T00:00:00Z").toLocaleDateString(language, { dateStyle: "full", timeZone: "UTC" })}
+                </div>
+                {lead && headline(lead)}
+                <div className="tiles">{stories.map(headline)}</div>
+                {(next.weather || late.length > 0) && (
+                  <div className="late-slots">
+                    {next.weather && <span>{t("edition.weather")}</span>}
+                    {late.map((tile, i) => <span key={i}>{tile.kicker}</span>)}
+                  </div>
+                )}
+              </article>
+              {inside.length > 0 && (
+                <details className="edition-inside">
+                  <summary>{t("edition.more", { count: inside.length })}</summary>
+                  {inside.map(headline)}
+                </details>
               )}
-            </article>
-            {inside.length > 0 && (
-              <details className="edition-inside">
-                <summary>{t("edition.more", { count: inside.length })}</summary>
-                {inside.map(headline)}
-              </details>
-            )}
+            </>}
             <div className="edition-foot small muted">
               {next.checked ? t("edition.checked", { time: new Date(next.checked).toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" }) }) : t("edition.unchecked")}
               <button className="link" onClick={onSections}>{t("edition.sections")}</button>
@@ -93,7 +110,7 @@ export default function TomorrowsPaper({ next, masthead, locked, onChange, onSec
           <div className="edition-editor" ref={editor}>
             <div className="edition-foot">
               <h2 className="daily-h2" aria-live="polite">{t("edition.pages", { count: next.pages })}</h2>
-              {changed && <button className="link" disabled={locked} onClick={() => { select(null); onChange("reset"); }}>{t("edition.reset")}</button>}
+              {changed && <button className="link" disabled={locked} onClick={() => { setUnlisted(false); select(null); onChange("reset"); }}>{t("edition.reset")}</button>}
             </div>
             {next.editError ? <p role="alert">{next.editError}</p> : (
               <fieldset disabled={locked}>
@@ -110,8 +127,16 @@ export default function TomorrowsPaper({ next, masthead, locked, onChange, onSec
                   </label>
                   <button className="ghost">{t("edition.apply")}</button>
                 </form>
-                <p className="small muted">{t("edition.hint")}</p>
+                <p className="small muted">{t(live ? "proof.hint" : "edition.hint")}</p>
+                {live && editable.length > 0 && (
+                  <select className="proof-picker" aria-label={t("proof.story")} value={selected ? editable.indexOf(selected) : -1}
+                    onChange={(event) => { setUnlisted(false); select(editable[Number(event.target.value)].story); }}>
+                    {unlisted && <option disabled value={-1}>{t("proof.story")}</option>}
+                    {editable.map((tile, i) => <option key={i} value={i}>{tile.kicker} · {tile.story?.title}</option>)}
+                  </select>
+                )}
                 {edits.lead && !pinned && <p className="small" role="status">{t("edition.fallback")}</p>}
+                {unlisted && live && <p role="status">{t("proof.missing")}</p>}
                 {story && (
                   <div className="edition-selection">
                     <span className="small muted">{selected === lead ? t("edition.lead") : selected?.kicker}</span>

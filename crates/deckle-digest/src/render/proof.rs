@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! One spine item of the actual EPUB, with only its local images.
+use super::*;
+use crate::next::edits::{Edits, Story};
+use base64::{Engine, engine::general_purpose::STANDARD};
+use serde::Serialize;
+use std::collections::BTreeMap;
+
+#[derive(Serialize)]
+pub struct Chapter {
+    pub key: String,
+    pub file: String,
+    pub title: String,
+}
+
+#[derive(Serialize)]
+pub struct Proof {
+    pub snapshot: u64,
+    pub file: String,
+    pub chapters: Vec<Chapter>,
+    pub stories: BTreeMap<String, Story>,
+    pub xhtml: String,
+    pub css: String,
+    pub images: BTreeMap<String, String>,
+}
+
+pub fn render(
+    snapshot: u64,
+    original: &Gathered,
+    history: &[crate::newspaper::EarlierStory],
+    edits: &Edits,
+    section: Option<&str>,
+) -> Proof {
+    let mut g = original.clone();
+    edits.apply(&mut g.edition, &mut g.news, &mut g.reading);
+    crate::newspaper::compose(&mut g.edition, history, edits);
+    let e = &g.edition;
+    let plan = crate::front::front_plan(&g);
+    let print = crate::print::print_plan(&g, &plan);
+    let labels = crate::print::epub_labels(&print.book);
+    let mut stories = BTreeMap::new();
+    let mut chapters = Vec::new();
+    for (i, s) in e.sections.iter().enumerate() {
+        let file = section_file(i);
+        chapters.push(Chapter {
+            key: s.key.clone(),
+            title: s.title.clone(),
+            file: file.clone(),
+        });
+        for (j, a) in s.articles.iter().enumerate() {
+            let story = if let Some(id) = &a.extra.saved_id {
+                Story {
+                    section: s.key.clone(),
+                    id: id.clone(),
+                    title: a.title.clone(),
+                }
+            } else if g.news.contains(&i) {
+                Story::news(&s.key, &a.title)
+            } else {
+                continue;
+            };
+            stories.insert(format!("{file}#a{}", j + 1), story);
+        }
+    }
+    let mut images = BTreeMap::new();
+    let current = chapters
+        .iter()
+        .position(|s| Some(s.key.as_str()) == section);
+    let (file, html) = if let Some(i) = current {
+        let grids = e.sections[i]
+            .puzzle
+            .as_ref()
+            .map(|p| crate::puzzle::picture::pictures(p, i))
+            .unwrap_or_default();
+        let page = section_page(e, i, &plan, &print, &labels, &grids);
+        for (path, png) in grids.iter().filter_map(|grid| grid.image.as_ref()) {
+            images.insert(
+                path.clone(),
+                format!("data:image/png;base64,{}", STANDARD.encode(png)),
+            );
+        }
+        (section_file(i), page)
+    } else {
+        ("front.xhtml".into(), front_page(&g, &plan, &print, &labels))
+    };
+    let xhtml = String::from_utf8(html).expect("EPUB pages are UTF-8");
+    for (path, png) in &e.assets {
+        if xhtml.contains(path) {
+            images.insert(
+                path.clone(),
+                format!("data:image/png;base64,{}", STANDARD.encode(png)),
+            );
+        }
+    }
+    for (i, s) in e.sections.iter().enumerate() {
+        for (j, a) in s.articles.iter().enumerate() {
+            for (n, jpeg) in a.photos.iter().enumerate() {
+                let path = photo_file(i, j, n);
+                if xhtml.contains(&path) {
+                    images.insert(
+                        path,
+                        format!("data:image/jpeg;base64,{}", STANDARD.encode(jpeg)),
+                    );
+                }
+            }
+        }
+    }
+    Proof {
+        snapshot,
+        file,
+        chapters,
+        stories,
+        xhtml,
+        css: stylesheet(e.large_print),
+        images,
+    }
+}

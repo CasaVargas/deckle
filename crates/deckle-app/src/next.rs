@@ -109,6 +109,62 @@ pub fn daily_next(paper: Option<String>) -> Result<NextPaper, String> {
     )
 }
 
+/// A single, replaceable proof. The snapshot number is only a freshness check. Never
+/// use it to choose a paper or to read another configuration's gathered stories.
+pub fn daily_proof(
+    paper: Option<String>,
+    date: String,
+    snapshot: Option<u64>,
+    section: Option<String>,
+) -> Result<Option<deckle_digest::render::proof::Proof>, String> {
+    use deckle_digest::{Config, Gathered, newspaper::EarlierStory};
+    use std::sync::{Arc, Mutex};
+    struct Loaded {
+        id: u64,
+        cfg: Config,
+        gathered: Gathered,
+        history: Vec<EarlierStory>,
+    }
+    static LAST: Mutex<Option<Arc<Loaded>>> = Mutex::new(None);
+    static ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    static LOAD: Mutex<()> = Mutex::new(());
+    let cfg = config_at(&digest_path(), paper.as_deref())?;
+    let day = date.parse().map_err(|_| "Invalid edition date")?;
+    let last = || LAST.lock().unwrap_or_else(|e| e.into_inner());
+    let loaded = if let Some(id) = snapshot {
+        let Some(found) = last()
+            .clone()
+            .filter(|s| s.id == id && s.cfg == cfg && s.gathered.edition.date == day)
+        else {
+            return Ok(None);
+        };
+        found
+    } else {
+        let _guard = LOAD.lock().map_err(|_| "Preview unavailable")?;
+        if daily_next(paper)?.date != day {
+            return Ok(None);
+        }
+        let id = ID.fetch_add(1, Ordering::Relaxed);
+        let (gathered, history) = deckle_cli::gather_proof(&digest_path(), &cfg, day)?;
+        let fresh = Arc::new(Loaded {
+            id,
+            cfg: cfg.clone(),
+            gathered,
+            history,
+        });
+        *last() = Some(fresh.clone());
+        fresh
+    };
+    let edits = deckle_digest::next::edits::load(&cfg, day)?;
+    Ok(Some(deckle_digest::render::proof::render(
+        loaded.id,
+        &loaded.gathered,
+        &loaded.history,
+        &edits,
+        section.as_deref(),
+    )))
+}
+
 /// Apply a single intent to a fresh local view. A stale browser cannot edit a different issue.
 pub fn daily_edit(
     paper: Option<String>,

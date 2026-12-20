@@ -1260,3 +1260,88 @@ fn a_weekly_edition_skips_to_the_next_scheduled_date() {
     s.stopped = Some(s.plan().date);
     assert_eq!(s.plan().date.to_string(), "2026-11-01");
 }
+
+#[test]
+fn live_proof_reflows_the_same_snapshot_without_refetching() {
+    use deckle_digest::{
+        GatherOptions, gather_with,
+        next::edits::{Edits, Story},
+        render::proof::render,
+    };
+    let root = tempfile::tempdir().unwrap();
+    let mut setup = Setup::new();
+    setup.cfg.sections = vec![SectionKind::Feeds];
+    setup.cfg.full_text = false;
+    setup.cfg.press_path = Some(root.path().join("press.json"));
+    setup.cfg.reading.queue_path = Some(root.path().join("reading.jsonl"));
+    let net = Counting::new();
+    let date = setup.plan().date;
+    let raw = gather_with(
+        &setup.cfg,
+        date,
+        t0(),
+        &net,
+        &GatherOptions {
+            defer_edits: true,
+            ..Default::default()
+        },
+    );
+    let calls = net.count();
+    let base = render(7, &raw, &[], &Edits::default(), None);
+    let chosen = base.stories["s1.xhtml#a3"].clone();
+    let mut edits = Edits {
+        lead: Some(chosen.clone()),
+        limit: Some(1),
+        ..Default::default()
+    };
+    let changed = render(7, &raw, &[], &edits, None);
+    assert_eq!(changed.stories.len(), 1);
+    assert_eq!(changed.stories["s1.xhtml#a1"], chosen);
+    assert!(changed.xhtml.contains(&deckle_digest::esc(&chosen.title)));
+    let section = render(7, &raw, &[], &edits, Some(&chosen.section));
+    assert_eq!(section.file, "s1.xhtml");
+    assert!(section.xhtml.contains("front.xhtml"));
+    edits.omitted.push(chosen.clone());
+    edits.lead = None;
+    assert!(
+        !render(7, &raw, &[], &edits, None)
+            .stories
+            .values()
+            .any(|s| s == &chosen)
+    );
+    let reset = render(7, &raw, &[], &Edits::default(), None);
+    assert_eq!(base.xhtml, reset.xhtml);
+    assert_eq!(calls, net.count());
+    let actual = deckle_digest::render::render(&raw, vec![]);
+    assert_eq!(
+        actual
+            .iter()
+            .find(|(p, _)| p.ends_with("front.xhtml"))
+            .unwrap()
+            .1,
+        base.xhtml.as_bytes()
+    );
+
+    let mut saved = raw.clone();
+    saved.reading = Some(0);
+    saved.news.remove(0);
+    let reading = &mut saved.edition.sections[0];
+    reading.key = "reading".into();
+    reading.articles.truncate(2);
+    let mut omit = Edits::default();
+    for (i, article) in reading.articles.iter_mut().enumerate() {
+        article.extra.saved_id = Some(i.to_string());
+        omit.omitted.push(Story {
+            section: "reading".into(),
+            id: i.to_string(),
+            title: article.title.clone(),
+        });
+    }
+    let gone = render(7, &saved, &[], &omit, Some("reading"));
+    assert_eq!(gone.file, "front.xhtml");
+    assert!(gone.chapters.iter().all(|c| c.key != "reading"));
+    omit.omitted.pop();
+    let restored = render(7, &saved, &[], &omit, Some("reading"));
+    assert!(restored.xhtml.contains("1 article you saved"));
+    assert_eq!(restored.stories["s1.xhtml#a1"].id, "1");
+}

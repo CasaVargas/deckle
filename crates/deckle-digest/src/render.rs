@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An [`Edition`] → the EPUB's files: front page, one XHTML per section, nav, NCX, OPF.
+pub mod proof;
 
 use crate::config::Photos;
 use crate::front::FrontPlan;

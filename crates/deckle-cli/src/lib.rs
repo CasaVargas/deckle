@@ -5765,6 +5765,49 @@ fn shelf_on(cfg: &deckle_digest::Config, id: &str) -> bool {
     cfg.sections.contains(&deckle_digest::SectionKind::Shelf) && cfg.sync.for_device(id).shelf
 }
 
+/// A live proof reads the same sources as a build, but never records progress, updates
+/// the puzzle store, commits reading outcomes, calls the AI editor or delivers an issue.
+pub fn gather_proof(
+    path: &Path,
+    cfg: &deckle_digest::Config,
+    date: deckle_digest::chrono::NaiveDate,
+) -> Result<
+    (
+        deckle_digest::Gathered,
+        Vec<deckle_digest::newspaper::EarlierStory>,
+    ),
+    String,
+> {
+    let net = household_net_quiet(path, cfg);
+    let tmp = tempfile::tempdir().map_err(|e| e.to_string())?;
+    let copy = |from: PathBuf, file: &str| -> Result<Option<PathBuf>, String> {
+        let to = tmp.path().join(file);
+        match std::fs::copy(from, &to) {
+            Ok(_) => (),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+            Err(e) => return Err(e.to_string()),
+        }
+        Ok(Some(to))
+    };
+    let mut local = cfg.clone();
+    local.puzzle_path = copy(cfg.puzzle_store(), "puzzles.json")?;
+    local.shelf_path = copy(cfg.shelf_store(), "shelf.json")?;
+    local.almanac_path = copy(cfg.almanac_cache(), "almanac.json")?;
+    local.llm.enabled = false;
+    let mut options = gather_options(cfg, date);
+    let history = std::mem::take(&mut options.history);
+    options.defer_edits = true;
+    let mut g = deckle_digest::gather_with(
+        &local,
+        date,
+        deckle_digest::chrono::Utc::now(),
+        &net,
+        &options,
+    );
+    g.long_reads.clear();
+    Ok((g, history))
+}
+
 /// Supply the shelf capability and only news headlines from this paper's previous seven dates.
 fn gather_options(
     cfg: &deckle_digest::Config,
@@ -5799,6 +5842,7 @@ fn gather_options(
     }
     deckle_digest::GatherOptions {
         history,
+        defer_edits: false,
         shelf_fraction_ok: deckle_shelf::KINDLE_FRACTION_OK,
         naming: Vec::new(),
         nudges: Vec::new(),

@@ -159,7 +159,19 @@ impl Edits {
             return;
         }
         if let Some(index) = *reading {
-            for a in &mut edition.sections[index].articles {
+            let section = &mut edition.sections[index];
+            let saved = &mut section.articles;
+            let before = saved.len();
+            saved.retain(|a| {
+                !a.extra
+                    .saved_id
+                    .as_ref()
+                    .is_some_and(|id| self.omitted("reading", id))
+            });
+            if before != saved.len() {
+                section.kicker = Some(crate::sources::reading::saved_count(saved.len()));
+            }
+            for a in saved {
                 a.extra.chosen_lead = a
                     .extra
                     .saved_id
@@ -187,6 +199,14 @@ impl Edits {
             if s.articles.is_empty() {
                 empty.push(index);
             }
+        }
+        if let Some(i) = *reading
+            && edition.sections[i].articles.is_empty()
+            && edition.sections[i].unavailable.is_none()
+        {
+            *reading = None;
+            empty.push(i);
+            empty.sort_unstable();
         }
         for index in empty.into_iter().rev() {
             edition.sections.remove(index);

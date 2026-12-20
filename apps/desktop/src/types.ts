@@ -1644,3 +1644,14 @@ export interface ReaderEdited {
   id: string;
   note: string | null;
 }
+
+/** One reflowable chapter of the in-memory edition. Paths are EPUB-internal only. */
+export interface NewspaperProof {
+  snapshot: number;
+  file: string;
+  chapters: { key: string; file: string; title: string }[];
+  stories: Record<string, EditionStory>;
+  xhtml: string;
+  css: string;
+  images: Record<string, string>;
+}

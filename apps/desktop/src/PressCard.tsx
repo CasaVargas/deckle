@@ -90,7 +90,7 @@ export default function PressCard({
           {running === "send" ? "Building and sending…" : t("edition.send")}
         </button>
         <button className="ghost" disabled={editing || !!running} onClick={() => onRun(false)}>
-          {running === "preview" ? "Building preview…" : "Preview"}
+          {t(running === "preview" ? "proof.building" : "proof.build")}
         </button>
         {press?.stopped ? (
           <button className="quiet" onClick={onRestart}>

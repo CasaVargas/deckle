@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Live preview in the Daily.** Read the next edition as you edit it. Follow a headline
+  to its story, turn pages or switch reader sizes. Changes use the stories already loaded.
+  The old Preview button is now **Build preview file**.
 - **Development server security.** Updated Vite to 8.3.7 to fix a remote code execution
   vulnerability when the development server is exposed to the network (CVE-2026-140097).
 - **More room for stories in the Daily.** The front page sets a longer story across the

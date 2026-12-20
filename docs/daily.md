@@ -38,7 +38,7 @@ A Mac asleep at 5:30 builds the paper when it wakes. Logs: `~/Library/Logs/Deckl
 ## Edit one edition
 
 Open **Daily → Next edition**. The date under the masthead is the next scheduled morning
-on your chosen days, or today without a schedule. **Preview** builds that date using the
+on your chosen days, or today without a schedule. **Build preview file** builds that date using the
 stories available now. **Send today’s paper** always builds today, even when the draft is
 for a later day.
 
@@ -57,6 +57,26 @@ Use **Keep as lead** to hold the current lead even if a newer story arrives.
 Deckle keeps choices by date in `edition-edits.json` beside `digest.toml` or in the extra
 paper’s own state folder. Rebuilding the same date uses the same choices. News matches by
 section and exact headline, saved reading by queue entry. These edits require no network call.
+
+### Live preview
+
+In **Daily → Next edition**, choose **Live preview**. Deckle loads the issue’s sources
+once, including saved links and candidates left out of the issue so you can restore
+them. Use **Reload sources** for newer stories. The headlines list can differ from the
+preview when a feed changes or a page won’t load.
+
+Open a headline to read the story and select it for editing. You can also choose a
+story in the editor. Promote it, leave it out, restore it or apply a news limit and
+the front page updates without fetching the sources again. Use the arrows to turn
+pages or jump to a section from the menu. Switch to **Headlines** for the shorter view.
+
+The preview uses the EPUB layout. Paperwhite and Scribe show grayscale pages. The
+iPad view keeps available color. The device sizes are approximate and the counter is
+for the current section. Fonts and page breaks can differ on your reader.
+
+Deckle keeps one preview in memory. Opening a new one replaces it. The preview skips
+the AI editor and leaves your reading queue, puzzles and delivery schedule alone.
+**Build preview file** still builds a file with the usual settings and current sources.
 
 **Save to tomorrow's paper.** Anything you save during the day prints in the next edition as
 *Your Reading*, whole and with its photos; pieces over 4,000 words become their own book that rides
@@ -306,7 +326,7 @@ you left out and headlines already in Sunday's news are skipped. With no eligibl
 headlines the review stays out. If you play the word ladder, look for the six- or
 seven-step **Sunday challenge** on the puzzle page and its answer on Monday.
 
-The date on the paper decides this, including in Preview. Your delivery schedule stays
+The date on the paper decides this, including in Live preview. Your delivery schedule stays
 the same.
 
 ### Other places
