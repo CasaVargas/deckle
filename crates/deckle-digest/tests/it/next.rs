@@ -1471,6 +1471,7 @@ fn design_reaches_preview_epub_and_locked_reprints() {
     });
     assert_eq!(cfg.design_for(date), cfg.design_for(weekday));
     let review = Design {
+        photo_width: Default::default(),
         face: Some("bodoni".into()),
         columns: Columns::One,
         density: Density::Airy,
@@ -1613,6 +1614,7 @@ fn editors_pen_keeps_drafts_private_and_locks_originals() {
                 revision,
                 delete: false,
                 piece: Piece {
+                    photos: vec![],
                     id: uuid::Uuid::nil(),
                     letter,
                     date,
@@ -1702,4 +1704,154 @@ fn editors_pen_renders_text_without_active_content() {
     for forbidden in ["<script", "<img", "https:", "javascript:", "<a "] {
         assert!(!html.contains(forbidden));
     }
+}
+
+#[test]
+fn photo_desk_preserves_illustrations_in_proofs_locks_and_exports() {
+    use deckle_digest::{
+        design::{Design, Pictures},
+        next::{
+            approval, pen,
+            photo::{self, Photo, Shape, Width},
+        },
+        pdf::{self, Screen, press::Kind},
+        render::proof,
+    };
+    let root = tempfile::tempdir().unwrap();
+    let mut cfg = paper_cfg();
+    cfg.press_path = Some(root.path().join("press.json"));
+    cfg.reading.queue_path = Some(root.path().join("queue.jsonl"));
+    cfg.sections = vec![SectionKind::Feeds];
+    cfg.full_text = false;
+    cfg.photos = true;
+    cfg.design = Some(Design {
+        photo_width: Width::Column,
+        ..Default::default()
+    });
+    let img = image::RgbImage::from_fn(640, 320, |x, _| {
+        if x < 320 {
+            image::Rgb([240u8, 0, 0])
+        } else {
+            image::Rgb([0, 0, 240])
+        }
+    });
+    let mut buf = std::io::Cursor::new(Vec::new());
+    img.write_to(&mut buf, image::ImageFormat::Png).unwrap();
+    let photo = Photo {
+        jpeg: photo::import(buf.get_ref()).unwrap(),
+        alt: "A & B".into(),
+        credit: "Kim".into(),
+        caption: "<Harbour>".into(),
+        shape: Shape::Square,
+        width: None,
+        x: 100,
+        y: 50,
+    };
+    assert!(photo::validate(&vec![photo.clone(); 4]).is_err());
+    assert!(
+        photo::validate(&[Photo {
+            x: 101,
+            ..photo.clone()
+        }])
+        .is_err()
+    );
+    assert!(
+        photo::validate(&[Photo {
+            jpeg: "garbage".into(),
+            ..photo.clone()
+        }])
+        .is_err()
+    );
+    let date = t0().date_naive();
+    let piece = pen::Piece {
+        id: uuid::Uuid::nil(),
+        letter: false,
+        title: "Morning boats".into(),
+        body: "First paragraph.\n\nLast paragraph.".into(),
+        byline: String::new(),
+        date: Some(date),
+        photos: vec![
+            photo.clone(),
+            Photo {
+                alt: String::new(),
+                credit: String::new(),
+                width: Some(Width::Inset),
+                ..photo
+            },
+        ],
+    };
+    let saved = pen::save(
+        &cfg,
+        pen::Change {
+            piece,
+            revision: 0,
+            delete: false,
+        },
+    )
+    .unwrap();
+    let gather = |cfg: &Config| {
+        deckle_digest::gather_with(cfg, date, t0(), &Counting::new(), &Default::default())
+    };
+    let raw = deckle_digest::gather_with(
+        &cfg,
+        date,
+        t0(),
+        &Counting::new(),
+        &deckle_digest::GatherOptions {
+            defer_edits: true,
+            ..Default::default()
+        },
+    );
+    for (width, expected) in [(Width::Column, "pen-column"), (Width::Full, "pen-full")] {
+        let mut preview = raw.clone();
+        preview.edition.design.photo_width = width;
+        proof::apply(&mut preview, &[], &Default::default(), &cfg.desk);
+        let picture = &preview.edition.sections[0].articles[0].body;
+        assert!(picture.contains(expected) && picture.contains("pen-inset"));
+    }
+    let g = gather(&cfg);
+    let story = &g.edition.sections[0].articles[0];
+    let crop = image::load_from_memory(&story.photos[0]).unwrap().to_rgb8();
+    assert_eq!(crop.dimensions(), (320, 320));
+    assert!(crop.get_pixel(20, 20)[2] > 200);
+    assert!(story.body.find("First paragraph").unwrap() < story.body.find("pen-inset").unwrap());
+    let proof = proof::prepared(1, &g, Some(pen::ARTICLES));
+    let front = deckle_digest::render::proof::prepared(1, &g, None);
+    let html = format!("{}{}", front.xhtml, proof.xhtml);
+    assert!(html.contains("A &amp; B") && html.contains("&lt;Harbour&gt; · Kim"));
+    assert!(html.contains("pen-column") && html.contains("pen-inset"));
+    assert_eq!(
+        proof
+            .images
+            .keys()
+            .chain(front.images.keys())
+            .filter(|k| k.ends_with(".jpg"))
+            .collect::<std::collections::HashSet<_>>()
+            .len(),
+        2
+    );
+    let (_, review) = pdf::review(&g, Screen::A5, Screen::A5.photos());
+    for kind in [Kind::PhotoAlt, Kind::PhotoCredit, Kind::PhotoSmall] {
+        assert!(
+            review
+                .checks
+                .iter()
+                .any(|c| c.kind == kind && c.piece == Some(saved.pieces[0].id.to_string()))
+        );
+    }
+    cfg.design.as_mut().unwrap().pictures = Pictures::None;
+    let hidden = gather(&cfg);
+    let text = &hidden.edition.sections[0].articles[0];
+    assert!(
+        text.photos.is_empty() && !text.body.contains("Harbour") && !text.body.contains("PHOTO_")
+    );
+    approval::lock(&cfg, &g).unwrap();
+    let frozen = approval::load(&cfg, date).unwrap().unwrap();
+    let files = deckle_digest::render::render(&frozen, vec![]);
+    assert!(files.iter().any(|(name, _)| name.ends_with("s1a1p1.jpg")));
+    assert!(
+        files
+            .iter()
+            .any(|(_, data)| String::from_utf8_lossy(data).contains("pen-column"))
+    );
 }

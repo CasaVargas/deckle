@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Photo Desk in the Daily.** Add up to three photos to an article or letter,
+  choose crops and print widths, and check credits, descriptions and image
+  resolution in Press Room.
+
 - **Editor’s Pen in the Daily.** Write articles and one editor’s letter per
   issue, preview the text as you type and keep drafts for each paper. Choose
   an edition date to include your writing in the EPUB and PDF.

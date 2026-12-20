@@ -253,6 +253,9 @@ impl Edition {
         let mut stories: HashMap<&[u8], HashSet<(usize, usize)>> = HashMap::new();
         for (i, s) in self.sections.iter().enumerate() {
             for (j, a) in s.articles.iter().enumerate() {
+                if next::pen::original(a) {
+                    continue;
+                }
                 for jpeg in &a.photos {
                     stories.entry(jpeg).or_default().insert((i, j));
                 }
@@ -267,6 +270,9 @@ impl Edition {
             return;
         }
         for a in self.sections.iter_mut().flat_map(|s| &mut s.articles) {
+            if next::pen::original(a) {
+                continue;
+            }
             a.drop_photos_where(|_, jpeg, lead| !lead && template.contains(jpeg));
         }
     }
@@ -507,7 +513,7 @@ pub fn gather_with_editor(
     let mut notes = Vec::new();
     match next::pen::load(cfg) {
         Ok(book) => {
-            edition.sections = book.sections(date);
+            edition.sections = book.sections(date, cfg);
             news.extend(0..edition.sections.len());
         }
         Err(error) => notes.push(format!("Editor’s Pen unavailable: {error}")),

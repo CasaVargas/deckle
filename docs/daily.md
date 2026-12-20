@@ -90,9 +90,33 @@ withdraws it. Unlock a locked issue before changing its contents, or use
 
 Deckle stores each paper’s Markdown and dates in `editors-pen.json` beside
 its edition edits. The web app previews and saves on your Deckle server.
-Links and images keep only their text. The writer fetches no media and the
+Markdown links and image URLs keep only their text. The writer fetches no media and the
 AI editor skips original copy. Included writing travels with the paper to
 the destinations you set up.
+
+## Photo Desk
+
+Open an article or letter in **Editor’s Pen → Photo Desk**. Choose **Add photos**
+or drop images into the editor. Each piece can hold three JPEG, PNG or WebP
+files of up to 24 MB each. Deckle stores resized JPEG copies without camera
+metadata in the manuscript. Keep the originals for other uses. In the web
+app the copies go to your Deckle server when you save.
+
+The first photo leads. Use **Move earlier** or **Move later** to change the
+order. Other photos appear between paragraphs. Choose a wide, square or
+portrait crop and adjust its position. **Original** restores the whole frame.
+Add a caption, photo credit and alt text for readers who can’t see the image.
+Switch between **Color** and **E-ink** to preview without changing delivery.
+
+**Design studio → Photo Desk · default width** sets full width, column
+(half width) or inset (one third) for regular and Sunday issues. A photo’s
+**Print width** can override this. Hiding story photos also hides their
+captions and credits in the edition. Your draft keeps the pictures.
+
+In **Press Room**, a check points to the PDF page for each missing credit,
+missing alt text or small crop (under 600 pixels wide or 250 high).
+Choose **Photo Desk** under a check to edit that photo, update the edition
+and review the PDF again. Unlock a locked edition before changing it.
 
 ## Editorial desk
 
@@ -161,7 +185,7 @@ and appears on the cover and PDF. **Paper’s own face** keeps the existing
 Reader font settings can override the EPUB. PDFs use their own typesetting and
 page layout with the selected spacing and story photo treatment.
 
-**Story photos** controls how the paper prints photos from news and saved stories.
+**Story photos** controls how the paper prints photos from news, original writing and saved stories.
 It leaves source fetching, separate books, weather icons and puzzles alone.
 **As fetched** respects the reader’s color settings. Turning photos off at the
 source still takes precedence.
@@ -172,6 +196,7 @@ Each is a complete design. Omit the Sunday table to follow the regular one.
 ```toml
 [design]
 face = "caslon"          # a bundled masthead key, omit to keep the paper’s own
+photo_width = "full"     # full, column, inset
 typography = "mixed"     # serif, mixed, sans
 density = "compact"      # compact, regular, airy
 columns = "three"        # one, two, three
