@@ -52,6 +52,33 @@ pub enum Columns {
     Three,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Opening {
+    #[default]
+    Plain,
+    Dropcap,
+    Strong,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Quotes {
+    #[default]
+    Ruled,
+    Display,
+    Off,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Separator {
+    #[default]
+    Line,
+    Ornament,
+    Space,
+}
+
 /// Only bundled faces can be embedded. Custom files remain the paper's own setting.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -63,6 +90,9 @@ pub struct Design {
     pub columns: Columns,
     pub rules: Rules,
     pub pictures: Pictures,
+    pub opening: Opening,
+    pub quotes: Quotes,
+    pub separator: Separator,
 }
 
 impl Config {
@@ -127,6 +157,20 @@ impl Design {
             css += &format!(
                 ".masthead, .weather, ul.index li {{ border-bottom: {rule}; }} .section-head {{ border-bottom: {rule}; }} .section-head, .rule, .feature, table.cols td {{ border-top: {rule}; }}\n"
             );
+        }
+        css.push_str(match self.opening {
+            Opening::Plain => "",
+            Opening::Strong => "p.deckle-strong { font-weight: bold; }\n",
+            Opening::Dropcap if large => "p.deckle-cap:first-letter { font-weight: bold; font-size: 1.55em; }\n",
+            Opening::Dropcap => "p.deckle-cap:first-letter { float: left; font-size: 3em; font-weight: bold; line-height: 0.9; margin: 0.04em 0.08em 0 0; }\np.deckle-cap + * { clear: left; }\n",
+        });
+        if self.quotes == Quotes::Display {
+            css.push_str("p.pull { border: 0; font-size: 1.45em; font-style: normal; font-weight: bold; line-height: 1.15; }\n");
+        }
+        if self.separator == Separator::Ornament {
+            css.push_str("p.ornament { text-align: center; margin: 0.85em 0; font-weight: bold; page-break-after: avoid; }\n");
+        } else if self.separator == Separator::Space {
+            css.push_str(".story-space { height: 1.6em; }\n");
         }
         let width = match self.count(large) {
             1 => "100%",

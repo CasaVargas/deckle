@@ -137,6 +137,22 @@ and appears on the cover and PDF. **Paper’s own face** keeps the existing
 Reader font settings can override the EPUB. PDFs use their own typesetting and
 page layout with the selected spacing and story photo treatment.
 
+Under **Story typography**, choose how the articles look in the EPUB and PDF.
+The sample shows the settings even when the next edition has no matching stories.
+
+- **Story opening** leaves the first paragraph plain, makes it bold or starts it
+  with a drop cap. PDF and large print raise the initial above the line. An opening
+  printed on the front page gets the treatment once, never on its continuation.
+- **Pull quotes** sets a passage from a longer story between thin rules or in
+  bold. **Off** removes the extra copy and keeps the quotation in the article.
+  A story without a suitable quotation gets no pull quote.
+- **Between stories** uses a line, a three-dot ornament or white space. The rules
+  under the masthead and section titles are independent.
+
+Choose **Sunday Review** to try drop caps, bold quotes and ornaments together.
+**Morning Brief** uses bold openings and white space and leaves out pull quotes.
+Existing saved papers keep their settings until you make a change.
+
 **Story photos** controls how the paper prints photos from news and saved stories.
 It leaves source fetching, separate books, weather icons and puzzles alone.
 **As fetched** respects the reader’s color settings. Turning photos off at the

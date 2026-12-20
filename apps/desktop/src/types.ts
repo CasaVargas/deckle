@@ -344,6 +344,9 @@ export interface PaperDesign {
   columns: "one" | "two" | "three";
   rules: "double" | "fine" | "bold" | "none";
   pictures: "original" | "mono" | "none";
+  opening: "plain" | "strong" | "dropcap";
+  quotes: "ruled" | "display" | "off";
+  separator: "line" | "ornament" | "space";
 }
 
 export interface Desk {

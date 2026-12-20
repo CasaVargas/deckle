@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Story typography in Design studio.** Open stories with a drop cap or bold text.
+  Set pull quotes between rules, show them in bold or turn them off. Separate stories
+  with a line, three dots or white space. Give Sunday its own settings.
+
 - **Press Room in the Daily.** Review every page of the PDF before delivery.
   Change the paper size, zoom in and jump to missing photos, repeated stories,
   unavailable sources or awkward page breaks. Review a locked edition offline.

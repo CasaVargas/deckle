@@ -4,11 +4,12 @@ import type { DailyConfig, PaperDesign } from "./types";
 
 export const original: PaperDesign = {
   typography: "serif", density: "regular", columns: "two", rules: "double", pictures: "original",
+  opening: "plain", quotes: "ruled", separator: "line",
 };
 export const presets = {
   broadsheet: { ...original, face: "consent", density: "compact", columns: "three" },
-  morning: { ...original, face: "sans", typography: "sans", columns: "one", rules: "fine", pictures: "none" },
-  review: { ...original, face: "bodoni", density: "airy", columns: "one", rules: "none" },
+  morning: { ...original, face: "sans", opening: "strong", quotes: "off", separator: "space", typography: "sans", columns: "one", rules: "fine", pictures: "none" },
+  review: { ...original, face: "bodoni", opening: "dropcap", quotes: "display", separator: "ornament", density: "airy", columns: "one", rules: "none" },
   financial: { ...original, face: "caslon", typography: "mixed", density: "compact", columns: "three", rules: "fine", pictures: "mono" },
   local: { ...original, face: "grenze", typography: "mixed", rules: "bold" },
 } satisfies Record<string, PaperDesign>;
@@ -17,6 +18,8 @@ export const options = {
   typography: ["serif", "mixed", "sans"], density: ["compact", "regular", "airy"],
   columns: ["one", "two", "three"], rules: ["fine", "double", "bold", "none"],
   pictures: ["original", "mono", "none"],
+  opening: ["plain", "strong", "dropcap"], quotes: ["ruled", "display", "off"],
+  separator: ["line", "ornament", "space"],
 } as const;
 export const fields = Object.keys(options) as (keyof typeof options)[];
 export function matches(a: PaperDesign, b: PaperDesign) {

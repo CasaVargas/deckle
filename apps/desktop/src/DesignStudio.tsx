@@ -61,7 +61,13 @@ function Specimen({ draft, style, sunday }: { draft: DailyConfig; style: PaperDe
       <div className="studio-name" style={{ fontFamily: family(style.face ?? draft.masthead) }}>{draft.title}</div>
       <h2>{t("studio.headline")}</h2>
       {style.pictures !== "none" && draft.photos && <Landscape />}
-      <p>{t("studio.deck")}</p>
+      <p className="studio-intro" data-opening={style.opening}>{t("studio.deck")}</p>
+      {style.quotes !== "off" && <blockquote className="studio-pull" data-quotes={style.quotes}>
+        {t("studio.quotation")}
+      </blockquote>}
+      <div aria-hidden="true" className="studio-divider" data-separator={style.separator}>
+        {style.separator === "ornament" && "•  •  •"}
+      </div>
       <div className="studio-stories" data-columns={columns}>
         {(["town", "arts", "sport"] as const).map(k => <div key={k}>
           <span>{t(`studio.${k}`)}</span>
@@ -134,12 +140,14 @@ export default function DesignStudio({ draft, next, paper, change, saving, disab
           </select>
         </label>
         {fields.map(k => <div key={k} className="studio-option" role="group" aria-label={t(`studio.${k}`)}>
+          {k === "opening" && <h3>{t("studio.composition")}</h3>}
           <span>{t(`studio.${k}`)}</span>
           <div className="seg">
             {options[k].map(v => <button key={v} aria-pressed={style[k] === v} className={style[k] === v ? "on" : ""}
               onClick={() => save({ ...style, [k]: v })}>{t(v === "regular" ? "studio.regularDensity" : `studio.${v}`)}</button>)}
           </div>
         </div>)}
+        {style.opening === "dropcap" && <p className="small muted">{t("studio.raised")}</p>}
         {draft.large_print && <p className="small muted">{t("studio.large")}</p>}
         {!draft.photos && <p className="small muted">{t("studio.noPhoto")}</p>}
         {next?.locked && <p className="small">{t("studio.locked")}</p>}
