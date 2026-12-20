@@ -36,3 +36,11 @@ test("Photo Desk width defaults to full for older designs and follows Sunday ove
   expect(styleFor(cfg, true).photo_width).toBe("column");
   expect(matches(styleFor(cfg, true), styleFor(cfg, false))).toBe(false);
 });
+
+test("story styles distinguish presets and the original settings stay conservative", () => {
+  expect(original).toMatchObject({ opening: "plain", quotes: "ruled", separator: "line" });
+  expect(presets.review).toMatchObject({ opening: "dropcap", quotes: "display", separator: "ornament" });
+  for (const field of ["opening", "quotes", "separator"] as const) {
+    expect(matches({ ...presets.review, [field]: original[field] }, presets.review)).toBe(false);
+  }
+});

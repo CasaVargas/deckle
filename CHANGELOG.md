@@ -9,6 +9,11 @@
 - **Editor’s Pen in the Daily.** Write articles and one editor’s letter per
   issue, preview the text as you type and keep drafts for each paper. Choose
   an edition date to include your writing in the EPUB and PDF.
+
+- **Story typography in Design studio.** Open stories with a drop cap or bold text.
+  Set pull quotes between rules, show them in bold or turn them off. Separate stories
+  with a line, three dots or white space. Give Sunday its own settings.
+
 - **Press Room in the Daily.** Review every page of the PDF before delivery.
   Change the paper size, zoom in and jump to missing photos, repeated stories,
   unavailable sources or awkward page breaks. Review a locked edition offline.

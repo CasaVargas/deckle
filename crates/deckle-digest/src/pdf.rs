@@ -432,6 +432,7 @@ impl Type {
 
 /// Turns the edition into blocks, with the outline it carries.
 struct Doc {
+    quotes: crate::design::Quotes,
     blocks: Vec<Block>,
     images: Vec<Image>,
     photo_ids: std::collections::HashMap<String, usize>,
@@ -554,6 +555,7 @@ fn jump_parts(x: &crate::print::Jump, fit: Fit) -> (Option<String>, String, Stri
 fn document(g: &Gathered, t: Type, photos: Photos, print: &PrintPlan, fit: Fit) -> Doc {
     let e = &g.edition;
     let mut d = Doc {
+        quotes: e.design.quotes,
         blocks: Vec::new(),
         images: Vec::new(),
         photo_ids: Default::default(),
@@ -635,9 +637,23 @@ fn document(g: &Gathered, t: Type, photos: Photos, print: &PrintPlan, fit: Fit) 
         }
         for (j, a) in s.articles.iter().enumerate() {
             if j > 0 {
-                d.blocks.push(Block::Space(t.body * 0.6));
-                d.blocks.push(Block::Rule { thick: 0.4 });
-                d.blocks.push(Block::Space(t.body * 0.6));
+                use crate::design::Separator;
+                match e.design.separator {
+                    Separator::Line => {
+                        d.blocks.push(Block::Space(t.body * 0.6));
+                        d.blocks.push(Block::Rule { thick: 0.4 });
+                        d.blocks.push(Block::Space(t.body * 0.6));
+                    }
+                    Separator::Space => d.blocks.push(Block::Space(t.body * 1.6)),
+                    Separator::Ornament => {
+                        let mut ornament = Para::new(vec![d.run(Face::Bold, t.body, "•  •  •")]);
+                        ornament.align = Align::Center;
+                        ornament.keep = true;
+                        ornament.before = t.body * 0.5;
+                        ornament.after = t.body * 0.5;
+                        d.para(ornament);
+                    }
+                }
             }
             let at = ids.story[i][j];
             d.blocks.push(Block::Anchor(at));
@@ -690,7 +706,7 @@ fn document(g: &Gathered, t: Type, photos: Photos, print: &PrintPlan, fit: Fit) 
                     h.keep = true;
                     h.after = t.body * 0.25;
                     d.para(h);
-                    a.body.clone()
+                    crate::print::story_opening(&a.body, &s.key, e.design.opening).into_owned()
                 }
             };
             for m in a
@@ -754,11 +770,20 @@ fn pulled_body(
     body(d, &xhtml[..at], photos, assets);
     let t = d.t;
     d.blocks.push(Block::Space(t.body * 0.3));
-    d.blocks.push(Block::Rule { thick: 0.4 });
-    let mut q = Para::new(vec![d.run(Face::Italic, t.body * 1.5, &p.text)]);
+    let ruled = d.quotes == crate::design::Quotes::Ruled;
+    if ruled {
+        d.blocks.push(Block::Rule { thick: 0.4 });
+    }
+    let mut q = Para::new(vec![d.run(
+        if ruled { Face::Italic } else { Face::Bold },
+        t.body * 1.5,
+        &p.text,
+    )]);
     q.align = Align::Center;
     d.para(q);
-    d.blocks.push(Block::Rule { thick: 0.4 });
+    if ruled {
+        d.blocks.push(Block::Rule { thick: 0.4 });
+    }
     d.blocks.push(Block::Space(t.body * 0.3));
     body(d, &xhtml[at..], photos, assets);
 }
@@ -922,7 +947,7 @@ fn front_page(d: &mut Doc, g: &Gathered, print: &PrintPlan, ids: &Anchors, fit: 
                 }
                 story_body(
                     d,
-                    &opening,
+                    &crate::print::story_opening(&opening, &e.sections[s].key, e.design.opening),
                     &art.photos,
                     &e.assets,
                     None,
@@ -949,7 +974,7 @@ fn front_page(d: &mut Doc, g: &Gathered, print: &PrintPlan, ids: &Anchors, fit: 
             }
             _ if print.whole == Some((s, a)) => story_body(
                 d,
-                &art.body,
+                &crate::print::story_opening(&art.body, &e.sections[s].key, e.design.opening),
                 &art.photos,
                 &e.assets,
                 None,
@@ -1235,6 +1260,9 @@ fn walk(d: &mut Doc, cx: &mut Walk, n: roxmltree::Node, style: Style, runs: &mut
                 },
                 _ => style,
             };
+            if has_class(n, "deckle-strong") {
+                inner.face = Face::Bold;
+            }
             if small {
                 inner = Style {
                     face: Face::Italic,
@@ -1248,6 +1276,23 @@ fn walk(d: &mut Doc, cx: &mut Walk, n: roxmltree::Node, style: Style, runs: &mut
             let mut own = Vec::new();
             for c in n.children() {
                 walk(d, cx, c, inner, &mut own);
+            }
+            if has_class(n, "deckle-cap")
+                && let Some((i, end)) = own.iter().enumerate().find_map(|(i, r)| {
+                    r.text
+                        .char_indices()
+                        .find(|(_, c)| c.is_alphabetic())
+                        .map(|(at, c)| (i, at + c.len_utf8()))
+                })
+            {
+                let tail = own[i].text.split_off(end);
+                let mut rest = own[i].clone();
+                rest.text = tail;
+                own[i].face = Face::Bold;
+                own[i].size = t.body * 1.65;
+                if !rest.text.is_empty() {
+                    own.insert(i + 1, rest);
+                }
             }
             let mut p = Para::new(Vec::new());
             p.indent = cx.indent;
@@ -3666,6 +3711,48 @@ mod tests {
     }
 
     #[test]
+    fn story_typography_reaches_pdf_and_epub_without_repeating_the_initial() {
+        use crate::design::{Opening, Quotes, Separator};
+        let mut g = paper();
+        g.edition.design.opening = Opening::Dropcap;
+        g.edition.design.separator = Separator::Ornament;
+        g.edition.design.quotes = Quotes::Display;
+        g.edition.sections[1].articles.push(crate::Article {
+            title: "Evening".into(),
+            body: "<p>Élan at dusk.</p>".into(),
+            ..Default::default()
+        });
+        let files = crate::render::render(&g, vec![]);
+        let markup = files
+            .iter()
+            .filter(|(name, _)| name.ends_with(".xhtml"))
+            .map(|(_, bytes)| String::from_utf8_lossy(bytes))
+            .collect::<Vec<_>>()
+            .join("");
+        assert_eq!(markup.matches("class=\"deckle-cap\"").count(), 4);
+        assert!(markup.contains("class=\"ornament\""));
+        assert!(markup.contains("class=\"pull\""));
+        let screen = Screen::A5;
+        let f = Fonts::new(g.edition.masthead);
+        let page = screen.page();
+        let t = Type::for_width(page.0);
+        let print = crate::print::print_plan(&g, &crate::front::front_plan(&g));
+        let doc = fitted(&f, &g, t, Photos::Gray, &print, page);
+        let (_, lay, _, _) = two_passes(&f, &doc, &print.book, page, t);
+        let ops = lay.pages.iter().flatten();
+        assert!(ops.clone().any(|op|matches!(op,Op::Text{text,face:Face::Bold,size,..} if text=="É" && *size>t.body*1.5)));
+        assert!(
+            ops.clone().any(
+                |op| matches!(op,Op::Text{text,face:Face::Bold,..} if text.contains("waited"))
+            )
+        );
+        g.edition.design.quotes = Quotes::Off;
+        let print = crate::print::print_plan(&g, &crate::front::front_plan(&g));
+        assert!(print.pulls.is_empty());
+        assert_eq!(laid(&g, screen).2.join(" ").matches("waited").count(), 1);
+    }
+
+    #[test]
     fn the_front_page_teases_jumps_and_indexes_with_page_labels() {
         let (_, _, pages) = laid(&paper(), Screen::Remarkable2);
         let front = &pages[0];
@@ -3799,6 +3886,7 @@ mod tests {
     #[test]
     fn paragraphs_in_a_table_cell_start_new_lines() {
         let mut d = Doc {
+            quotes: Default::default(),
             blocks: Vec::new(),
             images: Vec::new(),
             photo_ids: Default::default(),
@@ -3836,6 +3924,7 @@ mod tests {
             .stack_size(1 << 20)
             .spawn(|| {
                 let mut d = Doc {
+                    quotes: Default::default(),
                     blocks: Vec::new(),
                     images: Vec::new(),
                     photo_ids: Default::default(),

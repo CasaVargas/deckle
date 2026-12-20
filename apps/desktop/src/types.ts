@@ -345,6 +345,9 @@ export interface PaperDesign {
   rules: "double" | "fine" | "bold" | "none";
   photo_width?: PhotoWidth;
   pictures: "original" | "mono" | "none";
+  opening: "plain" | "strong" | "dropcap";
+  quotes: "ruled" | "display" | "off";
+  separator: "line" | "ornament" | "space";
 }
 
 export interface Desk {

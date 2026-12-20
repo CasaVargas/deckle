@@ -77,8 +77,8 @@ finish. Deckle sets one each morning:
   balance sections and follow a topic. Group related coverage under one front-page
   headline and compare the wording with yesterday’s edition.
 - **[Design studio](docs/daily.md#design-studio).** Start with one of five designs. Choose
-  the type, spacing, headline columns, dividers and photos for each paper. Give Sunday a
-  look of its own.
+  the type, spacing, headline columns and photos. Try a drop cap, set a pull quote in
+  bold or put a small ornament between stories. Give Sunday a look of its own.
 - **Edit just the next edition.** Pick a headline for the lead, leave a story out or set a
   news limit. The page estimate changes with your choices. Saved articles you leave out wait
   for the next paper. [How it works](docs/daily.md#edit-one-edition).

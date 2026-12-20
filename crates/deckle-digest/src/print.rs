@@ -107,7 +107,7 @@ pub fn print_plan(g: &Gathered, front: &FrontPlan) -> PrintPlan {
             continue;
         }
         for (j, art) in s.articles.iter().enumerate() {
-            if whole == Some((i, j)) {
+            if e.design.quotes == crate::design::Quotes::Off || whole == Some((i, j)) {
                 continue;
             }
             let body = match &jump {
@@ -410,6 +410,34 @@ pub fn take_lead_figure(rest: &str) -> (Option<String>, String) {
     }
 }
 
+/// Mark a single opening before rendering. Keep all source text, inline markup,
+/// caption paragraphs and metadata intact. Continuations skip this step.
+pub(crate) fn story_opening<'a>(
+    body: &'a str,
+    key: &str,
+    mode: crate::design::Opening,
+) -> std::borrow::Cow<'a, str> {
+    use crate::design::Opening;
+    if mode == Opening::Plain || !(is_news(key) || key == "reading") {
+        return body.into();
+    }
+    let class = if mode == Opening::Dropcap {
+        "deckle-cap"
+    } else {
+        "deckle-strong"
+    };
+    for e in top_level(body).into_iter().filter(|e| e.para) {
+        let p = &body[e.start..e.end];
+        if !p.starts_with("<p>") || !plain(p).chars().any(char::is_alphabetic) {
+            continue;
+        }
+        let mut marked = body.to_owned();
+        marked.insert_str(e.start + 2, &format!(" class=\"{class}\""));
+        return marked.into();
+    }
+    body.into()
+}
+
 fn has_paragraph_text(body: &str) -> bool {
     top_level(body).iter().any(|e| {
         let paragraph = &body[e.start..e.end];
@@ -650,6 +678,19 @@ mod tests {
         );
         assert_eq!(plain("<p>  a\n  b </p>"), "a b");
         assert_eq!(plain("AT&T & co"), "AT&T & co");
+    }
+
+    #[test]
+    fn opening_skips_metadata_and_preserves_inline_markup() {
+        use crate::design::Opening;
+        let body = r#"<div class="figure"><p>Caption</p></div><p class="source">News</p><p><em>First</em> &amp; last.</p><p>Next.</p>"#;
+        let marked = story_opening(body, "local", Opening::Strong);
+        assert_eq!(
+            marked,
+            body.replace("<p><em>", "<p class=\"deckle-strong\"><em>")
+        );
+        assert_eq!(story_opening(body, "puzzle", Opening::Dropcap), body);
+        assert_eq!(story_opening(body, "reading", Opening::Plain), body);
     }
 
     #[test]

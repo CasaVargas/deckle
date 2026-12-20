@@ -307,9 +307,17 @@ fn front_page(
         ));
         let art = &e.sections[s].articles[a];
         earlier(&mut body, art);
+        let opening = |text: &str| {
+            with_photos(
+                &crate::print::story_opening(text, &e.sections[s].key, e.design.opening),
+                s,
+                a,
+                art.photos.len(),
+            )
+        };
         match &print.jump {
             Some(j) if (j.section, j.article) == (s, a) => {
-                body.push_str(&with_photos(&j.opening, s, a, art.photos.len()));
+                body.push_str(&opening(&j.opening));
                 let label = labels[s].as_deref().unwrap_or(&e.sections[s].title);
                 body.push_str(&format!(
                     "\n<p class=\"jump\" id=\"jump\"><a href=\"{}#a{}\">Continued on {}: {} \u{203a}</a></p>\n",
@@ -320,7 +328,7 @@ fn front_page(
                 ));
             }
             _ if print.whole == Some((s, a)) => {
-                body.push_str(&with_photos(&art.body, s, a, art.photos.len()));
+                body.push_str(&opening(&art.body));
                 body.push('\n');
             }
             _ => {
@@ -483,7 +491,12 @@ fn section_page(
     }
     for (j, a) in s.articles.iter().enumerate() {
         if j > 0 {
-            body.push_str("<div class=\"rule\"></div>\n");
+            use crate::design::Separator;
+            body.push_str(match e.design.separator {
+                Separator::Line => "<div class=\"rule\"></div>\n",
+                Separator::Ornament => "<p class=\"ornament\">•  •  •</p>\n",
+                Separator::Space => "<div class=\"story-space\"></div>\n",
+            });
         }
         // the lead printed whole on the front page is a refer here (§5.4)
         if print.whole == Some((i, j)) {
@@ -523,6 +536,11 @@ fn section_page(
         for g in grids {
             story = story.replace(&g.table, &g.html);
         }
+        let story = if jump.is_none() {
+            crate::print::story_opening(&story, &s.key, e.design.opening)
+        } else {
+            story.as_str().into()
+        };
         body.push_str(&with_photos(&story, i, j, a.photos.len()));
         body.push('\n');
         // a nudge's page has one link, the tap that accepts it (interests design §7)
