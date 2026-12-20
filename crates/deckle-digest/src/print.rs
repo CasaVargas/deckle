@@ -131,10 +131,12 @@ pub fn print_plan(g: &Gathered, front: &FrontPlan) -> PrintPlan {
 /// Whether a section's stories are news (Local, feeds, interests, subscribed papers) rather
 /// than the back of the book.
 pub fn is_news(key: &str) -> bool {
-    key == "local"
-        || ["local:", "feeds:", "interests:", "subscribed:"]
-            .iter()
-            .any(|p| key.starts_with(p))
+    matches!(
+        key,
+        "local" | crate::next::pen::LETTER | crate::next::pen::ARTICLES
+    ) || ["local:", "feeds:", "interests:", "subscribed:"]
+        .iter()
+        .any(|p| key.starts_with(p))
 }
 
 /// Books are runs in page-plan order (spec §2.1): the front page opens A, the first section

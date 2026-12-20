@@ -61,6 +61,8 @@
 @media (max-width: 680px) {
   .daily-view .daily-tabs { row-gap: 0; }
 }
+.studio-page[data-width=column] .studio-landscape { width:50%; margin-inline:auto; }
+.studio-page[data-width=inset] .studio-landscape { width:33%; margin-inline:auto; }
 .studio-settings .studio-option h3 { margin: 6px 0 8px; padding-top: 15px; border-top: 3px double var(--line); font: 600 20px var(--serif); }
 .studio-page .studio-intro { display: flow-root; }
 .studio-intro[data-opening=strong] { font-weight: bold; }

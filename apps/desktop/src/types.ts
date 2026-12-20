@@ -343,6 +343,7 @@ export interface PaperDesign {
   density: "compact" | "regular" | "airy";
   columns: "one" | "two" | "three";
   rules: "double" | "fine" | "bold" | "none";
+  photo_width?: PhotoWidth;
   pictures: "original" | "mono" | "none";
   opening: "plain" | "strong" | "dropcap";
   quotes: "ruled" | "display" | "off";
@@ -364,7 +365,9 @@ export interface PressIssue {
   locked: boolean;
   pages: { label: string; section: string | null }[];
   checks: {
-    kind: "unavailable" | "empty" | "repeat" | "photo" | "blank" | "sparse" | "spill" | "noContent";
+    piece?: string;
+    photo?: number;
+    kind: "unavailable" | "empty" | "repeat" | "photo" | "photoAlt" | "photoSmall" | "photoCredit" | "blank" | "sparse" | "spill" | "noContent";
     page: number;
     detail: string;
   }[];
@@ -1730,3 +1733,26 @@ export interface NewspaperProof {
   css: string;
   images: Record<string, string>;
 }
+
+export type PhotoWidth = "full" | "column" | "inset";
+export interface PenPhoto {
+  jpeg: string;
+  caption: string;
+  credit: string;
+  alt: string;
+  shape: "original" | "wide" | "square" | "portrait";
+  width: PhotoWidth | null;
+  x: number;
+  y: number;
+}
+export interface Piece {
+  photos?: PenPhoto[];
+  id: string;
+  letter: boolean;
+  date: string | null;
+  title: string;
+  byline: string;
+  body: string;
+}
+export interface PenBook { revision: number; pieces: Piece[] }
+export interface PenChange { revision: number; piece: Piece; delete: boolean }

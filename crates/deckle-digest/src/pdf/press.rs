@@ -20,6 +20,10 @@ pub struct Check {
     pub kind: Kind,
     pub page: usize,
     pub detail: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub piece: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub photo: Option<usize>,
 }
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -29,6 +33,9 @@ pub enum Kind {
     Empty,
     Repeat,
     Photo,
+    PhotoAlt,
+    PhotoCredit,
+    PhotoSmall,
     Blank,
     Spill,
     Sparse,
@@ -52,7 +59,27 @@ pub(super) fn inspect(
         })
         .collect();
     let mut checks = Vec::new();
-    let mut warn = |kind, page, detail| checks.push(Check { kind, page, detail });
+    let mut warn = |kind, page, detail| {
+        checks.push(Check {
+            kind,
+            page,
+            detail,
+            piece: None,
+            photo: None,
+        })
+    };
+    let mut photo_checks = Vec::new();
+    // A lead can print on a different page from the article anchor.
+    let mut image_pages = vec![None; doc.images.len()];
+    for (page, ops) in lay.pages.iter().enumerate() {
+        for op in ops {
+            if let Op::Image { image, .. } = op
+                && let Some(slot) = image_pages.get_mut(*image)
+            {
+                *slot = Some(page);
+            }
+        }
+    }
     if sections
         .iter()
         .all(|s| s.articles.is_empty() && s.puzzle.is_none() && s.weather.is_none())
@@ -114,6 +141,42 @@ pub(super) fn inspect(
                     warn(Kind::Repeat, page, a.title.clone());
                 }
             }
+            if crate::next::pen::original(a) {
+                for (n, (jpeg, meta)) in a.photos.iter().zip(&a.extra.photos).enumerate() {
+                    let page = a
+                        .extra
+                        .source
+                        .as_ref()
+                        .and_then(|s| doc.photo_ids.get(&format!("pen-{}-{n}", s.id)))
+                        .and_then(|&i| image_pages[i])
+                        .unwrap_or(page);
+                    let mut warn = |kind, page, detail| {
+                        photo_checks.push(Check {
+                            kind,
+                            page,
+                            detail,
+                            photo: Some(n),
+                            piece: a.extra.source.as_ref().map(|s| s.id.clone()),
+                        })
+                    };
+                    let detail = format!("{} · {}", a.title, n + 1);
+                    if meta.alt.is_none() {
+                        warn(Kind::PhotoAlt, page, detail.clone());
+                    }
+                    if meta.credit.is_none() {
+                        warn(Kind::PhotoCredit, page, detail.clone());
+                    }
+                    if image::ImageReader::with_format(
+                        std::io::Cursor::new(jpeg),
+                        image::ImageFormat::Jpeg,
+                    )
+                    .into_dimensions()
+                    .is_ok_and(|(w, h)| w < 600 || h < 250)
+                    {
+                        warn(Kind::PhotoSmall, page, detail);
+                    }
+                }
+            }
             if a.body.split("__DECKLE_PHOTO_").skip(1).any(|tail| {
                 tail.split_once("__")
                     .and_then(|(n, _)| n.parse::<usize>().ok())
@@ -124,6 +187,7 @@ pub(super) fn inspect(
             }
         }
     }
+    checks.extend(photo_checks);
     Review { pages, checks }
 }
 

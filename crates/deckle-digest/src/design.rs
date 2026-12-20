@@ -90,6 +90,7 @@ pub struct Design {
     pub columns: Columns,
     pub rules: Rules,
     pub pictures: Pictures,
+    pub photo_width: crate::next::photo::Width,
     pub opening: Opening,
     pub quotes: Quotes,
     pub separator: Separator,
@@ -186,14 +187,23 @@ impl Gathered {
     /// Apply only after issue edits so a selected photo still refers to the original index.
     pub(crate) fn style_pictures(&mut self) {
         let mode = self.edition.design.pictures;
-        if mode == Pictures::Original {
-            return;
-        }
+        let width = self.edition.design.photo_width;
         for i in self.news.iter().copied().chain(self.reading) {
             for article in &mut self.edition.sections[i].articles {
+                // Resolve inherited width on each proof, after the studio supplies its design.
+                if crate::next::pen::original(article) && !article.photos.is_empty() {
+                    article.body = article.body.replace(
+                        r#"class="pen-auto""#,
+                        &format!(r#"class="{}""#, width.class()),
+                    );
+                }
                 if mode == Pictures::None {
-                    article.drop_photos_where(|_, _, _| true);
-                } else {
+                    if crate::next::pen::original(article) {
+                        crate::next::photo::hide(article);
+                    } else {
+                        article.drop_photos_where(|_, _, _| true);
+                    }
+                } else if mode == Pictures::Mono {
                     for jpeg in &mut article.photos {
                         *jpeg = crate::article::gray_jpeg(jpeg);
                     }

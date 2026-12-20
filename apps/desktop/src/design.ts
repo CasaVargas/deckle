@@ -3,7 +3,7 @@ import { faceFamily, mastheadChoice } from "./mastheadView";
 import type { DailyConfig, PaperDesign } from "./types";
 
 export const original: PaperDesign = {
-  typography: "serif", density: "regular", columns: "two", rules: "double", pictures: "original",
+  typography: "serif", density: "regular", columns: "two", rules: "double", pictures: "original", photo_width: "full",
   opening: "plain", quotes: "ruled", separator: "line",
 };
 export const presets = {
@@ -23,7 +23,7 @@ export const options = {
 } as const;
 export const fields = Object.keys(options) as (keyof typeof options)[];
 export function matches(a: PaperDesign, b: PaperDesign) {
-  return a.face === b.face && fields.every(k => a[k] === b[k]);
+  return (a.photo_width ?? "full") === (b.photo_width ?? "full") && a.face === b.face && fields.every(k => a[k] === b[k]);
 }
 export function isSunday(date: string) {
   return new Date(date + "T00:00:00Z").getUTCDay() === 0;

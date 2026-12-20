@@ -30,6 +30,13 @@ test("presets are distinct and a custom treatment clears the selection", () => {
   expect(matches({ ...presets.local, face: undefined }, presets.local)).toBe(false);
 });
 
+test("Photo Desk width defaults to full for older designs and follows Sunday overrides", () => {
+  expect(matches({ ...original, photo_width: undefined }, original)).toBe(true);
+  const cfg = { design: original, sunday_design: { ...original, photo_width: "column" } } as DailyConfig;
+  expect(styleFor(cfg, true).photo_width).toBe("column");
+  expect(matches(styleFor(cfg, true), styleFor(cfg, false))).toBe(false);
+});
+
 test("story styles distinguish presets and the original settings stay conservative", () => {
   expect(original).toMatchObject({ opening: "plain", quotes: "ruled", separator: "line" });
   expect(presets.review).toMatchObject({ opening: "dropcap", quotes: "display", separator: "ornament" });

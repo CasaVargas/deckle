@@ -330,6 +330,7 @@ enum Block {
     Image {
         image: usize,
         cap: f32,
+        width: f32,
     },
     /// Cells side by side, with hairlines between them when `divided`.
     Fields {
@@ -434,6 +435,7 @@ struct Doc {
     quotes: crate::design::Quotes,
     blocks: Vec<Block>,
     images: Vec<Image>,
+    photo_ids: std::collections::HashMap<String, usize>,
     /// Outline entries: depth (0 or 1), title, anchor.
     outline: Vec<(u8, String, usize)>,
     anchors: usize,
@@ -556,6 +558,7 @@ fn document(g: &Gathered, t: Type, photos: Photos, print: &PrintPlan, fit: Fit) 
         quotes: e.design.quotes,
         blocks: Vec::new(),
         images: Vec::new(),
+        photo_ids: Default::default(),
         outline: Vec::new(),
         anchors: 0,
         t,
@@ -1218,9 +1221,17 @@ fn walk(d: &mut Doc, cx: &mut Walk, n: roxmltree::Node, style: Style, runs: &mut
         "img" => {
             flush(d, runs, Para::new(Vec::new()));
             if let Some(i) = n.attribute("src").and_then(|s| img_index(d, cx, s)) {
+                if let Some(id) = n.attribute("id").filter(|id| id.starts_with("pen-")) {
+                    d.photo_ids.insert(id.to_owned(), i);
+                }
                 d.blocks.push(Block::Image {
                     image: i,
                     cap: PHOTO_CAP,
+                    width: match n.attribute("class") {
+                        Some("pen-column") => 0.5,
+                        Some("pen-inset") => 0.33,
+                        _ => 1.0,
+                    },
                 });
             }
         }
@@ -1967,12 +1978,12 @@ impl<'a> Layout<'a> {
         self.y += p.after;
     }
 
-    fn image(&mut self, img: &Image, cap: f32) {
+    fn image(&mut self, img: &Image, cap: f32, width: f32) {
         let (pw, ph) = img.size();
         let (pw, ph) = (pw.max(1) as f32, ph.max(1) as f32);
         // Small pictures (icons) stay small; photos fill the column, up to `cap` of the page.
         let natural = pw * 72.0 / 150.0;
-        let mut w = natural.min(self.width);
+        let mut w = natural.min(self.width * width);
         let mut h = w * ph / pw;
         let max_h = (self.bottom - self.top) * cap;
         if h > max_h {
@@ -2476,8 +2487,8 @@ impl<'a> Layout<'a> {
                     self.para(p, keep);
                 }
                 Block::Columns { items } => self.columns(items, images),
-                Block::Image { image, cap } => {
-                    self.image(&images[*image], *cap);
+                Block::Image { image, cap, width } => {
+                    self.image(&images[*image], *cap, *width);
                     if let Some(Op::Image { image: slot, .. }) =
                         self.pages.last_mut().and_then(|p| p.last_mut())
                     {
@@ -3878,6 +3889,7 @@ mod tests {
             quotes: Default::default(),
             blocks: Vec::new(),
             images: Vec::new(),
+            photo_ids: Default::default(),
             outline: Vec::new(),
             anchors: 0,
             t: Type::for_width(Screen::Remarkable2.page().0),
@@ -3915,6 +3927,7 @@ mod tests {
                     quotes: Default::default(),
                     blocks: Vec::new(),
                     images: Vec::new(),
+                    photo_ids: Default::default(),
                     outline: Vec::new(),
                     anchors: 0,
                     t: Type::for_width(Screen::Remarkable2.page().0),

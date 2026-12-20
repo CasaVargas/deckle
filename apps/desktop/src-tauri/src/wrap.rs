@@ -89,6 +89,19 @@ pub fn morgue_open(date: String) -> Result<(), String> {
 // ---- next ---------------------------------------------------------------------------
 
 #[tauri::command]
+pub async fn daily_pen(
+    paper: Option<String>,
+    change: Option<deckle_digest::next::pen::Change>,
+) -> Result<deckle_digest::next::pen::Book, String> {
+    blocking(move || deckle_app::next::daily_pen(paper, change)).await
+}
+
+#[tauri::command]
+pub async fn daily_pen_preview(body: String) -> Result<String, String> {
+    blocking(move || deckle_app::next::daily_pen_preview(body)).await
+}
+
+#[tauri::command]
 pub async fn daily_press(
     paper: Option<String>,
     date: String,
@@ -1094,4 +1107,23 @@ pub async fn koreader_store_updates(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Desktop-only. A native drop supplies a file path, never forwarded to the web API.
+#[tauri::command]
+pub async fn pen_drop(path: PathBuf) -> Result<String, String> {
+    blocking(move || {
+        use std::io::Read;
+        let limit = 24 * 1024 * 1024;
+        let meta = std::fs::symlink_metadata(&path).map_err(|e| e.to_string())?;
+        if !meta.is_file() || meta.len() > limit {
+            return Err("Choose a photo up to 24 MB.".into());
+        }
+        let mut data = Vec::new();
+        std::fs::File::open(path)
+            .and_then(|f| f.take(limit + 1).read_to_end(&mut data))
+            .map_err(|e| e.to_string())?;
+        deckle_digest::next::photo::import(&data)
+    })
+    .await
 }

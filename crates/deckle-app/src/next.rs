@@ -122,6 +122,7 @@ enum Mode {
 }
 
 struct Loaded {
+    pen_revision: u64,
     mode: Mode,
     pdf: Mutex<Option<Arc<press::Cached>>>,
     id: u64,
@@ -178,10 +179,16 @@ fn load_proof(
     }
     let day = date.parse().map_err(|_| "Invalid edition date")?;
     let locked = deckle_digest::next::approval::exists(&cfg, day);
+    let pen_revision = if locked {
+        0
+    } else {
+        deckle_digest::next::pen::load(&cfg)?.revision
+    };
     let last = || LAST.lock().unwrap_or_else(|e| e.into_inner());
     let loaded = if let Some(id) = snapshot {
         let Some(found) = last().clone().filter(|s| {
-            s.mode == mode
+            s.pen_revision == pen_revision
+                && s.mode == mode
                 && s.locked == locked
                 && s.id == id
                 && s.cfg == cfg
@@ -201,6 +208,7 @@ fn load_proof(
             None => deckle_cli::gather_proof(&digest_path(), &cfg, day)?,
         };
         let fresh = Arc::new(Loaded {
+            pen_revision,
             id,
             locked,
             mode,
@@ -236,13 +244,32 @@ fn prepare(
     Ok(g)
 }
 
+static WRITER: Mutex<()> = Mutex::new(());
+use deckle_digest::next::pen;
+
+pub fn daily_pen(paper: Option<String>, change: Option<pen::Change>) -> Result<pen::Book, String> {
+    let _guard = WRITER.lock().map_err(|_| "Edition editor unavailable")?;
+    let cfg = config_at(&digest_path(), paper.as_deref())?;
+    if let Some(change) = change {
+        pen::save(&cfg, change)
+    } else {
+        pen::load(&cfg)
+    }
+}
+
+pub fn daily_pen_preview(body: String) -> Result<String, String> {
+    if body.len() > 400_000 {
+        return Err("The manuscript is too long.".into());
+    }
+    Ok(pen::markdown(&body))
+}
+
 /// Apply a single intent to a fresh local view. A stale browser cannot edit a different issue.
 pub fn daily_edit(
     paper: Option<String>,
     date: String,
     change: deckle_digest::next::edits::Change,
 ) -> Result<NextPaper, String> {
-    static WRITER: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _guard = WRITER.lock().map_err(|_| "Edition editor unavailable")?;
     let draft = daily_next(paper.clone())?;
     if draft.date.to_string() != date {
@@ -268,6 +295,9 @@ pub fn daily_edit(
                         && s.gathered.edition.date == draft.date
                 })
                 .ok_or("Reload the preview before locking.")?;
+            if loaded.pen_revision != pen::load(&cfg)?.revision {
+                return Err("The writing changed. Reload the preview before locking.".into());
+            }
             if edits != edits::load(&cfg, draft.date)? {
                 return Err("The layout changed. Check the preview.".into());
             }

@@ -49,6 +49,8 @@ td.day { font-weight: bold; }
 .small { font-size: 0.85em; }
 .figure { text-align: center; margin: 0.6em 0 0.8em 0; }
 .figure img { width: 100%; }
+.figure img.pen-column { width: 50%; }
+.figure img.pen-inset { width: 33%; }
 p img { max-width: 100%; }
 .caption { display: block; font-size: 0.8em; font-style: italic; text-align: left; margin-top: 0.2em; }
 h3.subhead { font-size: 1.05em; margin: 1em 0 0.3em 0; }
