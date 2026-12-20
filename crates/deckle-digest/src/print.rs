@@ -500,6 +500,7 @@ mod tests {
                 date: NaiveDate::from_ymd_opt(2026, 10, 26).unwrap(),
                 place: String::new(),
                 weather_line: None,
+                design: Default::default(),
                 masthead: Default::default(),
                 sections,
                 assets: Vec::new(),

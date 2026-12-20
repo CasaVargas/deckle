@@ -1448,3 +1448,77 @@ fn layout_survives_lock_and_offline_delivery() {
     approval::unlock(&setup.cfg, date).unwrap();
     assert!(!setup.plan().locked);
 }
+
+#[test]
+fn design_reaches_preview_epub_and_locked_reprints() {
+    use deckle_digest::{
+        design::*,
+        next::{approval, edits::Edits},
+        render::proof,
+    };
+    let root = tempfile::tempdir().unwrap();
+    let mut cfg = paper_cfg();
+    cfg.sections = vec![SectionKind::Feeds];
+    cfg.press_path = Some(root.path().join("press.json"));
+    cfg.reading.queue_path = Some(root.path().join("reading.jsonl"));
+    cfg.full_text = false;
+    let date = NaiveDate::from_ymd_opt(2026, 12, 20).unwrap();
+    let weekday = date.succ_opt().unwrap();
+    assert_eq!(cfg.design_for(date), Design::default());
+    cfg.design = Some(Design {
+        columns: Columns::Three,
+        ..Default::default()
+    });
+    assert_eq!(cfg.design_for(date), cfg.design_for(weekday));
+    let review = Design {
+        face: Some("bodoni".into()),
+        columns: Columns::One,
+        density: Density::Airy,
+        typography: Typeface::Mixed,
+        rules: Rules::Fine,
+        pictures: Pictures::None,
+    };
+    cfg.sunday_design = Some(review.clone());
+    let file = root.path().join("digest.toml");
+    deckle_digest::config::save(&file, &cfg).unwrap();
+    let loaded = Config::load(&file).unwrap();
+    assert_eq!(loaded.design_for(date), review);
+    assert_eq!(loaded.design_for(weekday).columns, Columns::Three);
+    let mut raw = deckle_digest::gather_with(
+        &cfg,
+        date,
+        t0(),
+        &Counting::new(),
+        &deckle_digest::GatherOptions {
+            defer_edits: true,
+            ..Default::default()
+        },
+    );
+    let story = &mut raw.edition.sections[0].articles[0];
+    story.photos.push(vec![1, 2, 3]);
+    story
+        .body
+        .push_str("<img src=\"__DECKLE_PHOTO_0__\" alt=\"\"/>");
+    let page = proof::render(1, &raw, &[], &Edits::default(), None);
+    let g = proof::compose(&raw, &[], &Edits::default());
+    assert!(g.edition.sections[0].articles[0].photos.is_empty());
+    assert!(
+        !g.edition.sections[0].articles[0]
+            .body
+            .contains("__DECKLE_PHOTO")
+    );
+    assert_eq!(page.face.as_deref(), Some("bodoni"));
+    assert!(page.css.contains("width: 100%"));
+    assert!(page.xhtml.contains("<tr><td>"));
+    assert!(!page.xhtml.contains("</td><td>"));
+    approval::lock(&cfg, &g).unwrap();
+    cfg.sunday_design = None;
+    let frozen = approval::load(&cfg, date).unwrap().unwrap();
+    assert_eq!(frozen.edition.design, review);
+    let files = deckle_digest::render::render(&frozen, vec![]);
+    let file = |name: &str| &files.iter().find(|(p, _)| p == name).unwrap().1;
+    assert_eq!(file("OEBPS/title.ttf"), g.edition.masthead.bytes());
+    assert!(String::from_utf8_lossy(file("OEBPS/content.opf")).contains("title.ttf"));
+    assert_eq!(file("OEBPS/front.xhtml"), page.xhtml.as_bytes());
+    assert_eq!(file("OEBPS/style.css"), page.css.as_bytes());
+}

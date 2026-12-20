@@ -13,6 +13,7 @@ pub mod cookbook;
 pub mod cover;
 pub mod daemon;
 pub mod day;
+pub mod design;
 pub mod editor;
 pub mod epub;
 pub mod export;
@@ -200,6 +201,8 @@ pub struct Section {
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Edition {
+    #[serde(default)]
+    pub design: design::Design,
     /// A layout for big type (many papers §6): the large-print stylesheet and the strip as a list.
     pub large_print: bool,
     pub paper: String,
@@ -486,6 +489,7 @@ pub fn gather_with_editor(
         date,
         place: cfg.place.clone(),
         weather_line: None,
+        design: cfg.design_for(date),
         masthead: masthead::Masthead::default(),
         sections: Vec::new(),
         assets: Vec::new(),
@@ -498,7 +502,10 @@ pub fn gather_with_editor(
     let mut long_reads = Vec::new();
     let mut reading_outcomes = Vec::new();
     let mut notes = Vec::new();
-    let (masthead, why) = cfg.masthead.resolve_or_fall_back(&cfg.title);
+    let (masthead, why) = edition
+        .design
+        .font(&cfg.masthead)
+        .resolve_or_fall_back(&cfg.title);
     edition.masthead = masthead;
     if let Some(why) = why {
         notes.push(format!("Masthead font: {why}."));
@@ -795,6 +802,9 @@ pub fn gather_with_editor(
     );
     newspaper::compose(&mut gathered.edition, &opts.history, &edits);
     edits.layout.reorder(&mut gathered);
+    if !opts.defer_edits {
+        gathered.style_pictures();
+    }
     // What Deckle noticed, as the last pages, each its own section so a tap can be told apart
     // (interests design §7, §15); never news, never in the editor's prompt.
     if cfg.learning.enabled && cfg.learning.nudges {

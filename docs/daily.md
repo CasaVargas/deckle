@@ -35,6 +35,56 @@ deckle digest stop [--undo]         # skip the next scheduled paper, once (or re
 `deckle` you scheduled from, so schedule from a stable one: `cargo install --path crates/deckle-cli`.
 A Mac asleep at 5:30 builds the paper when it wakes. Logs: `~/Library/Logs/Deckle/`.
 
+## Design studio
+
+Open **Daily → Design studio** and choose the paper you want to change. Try
+**Broadsheet**, **Morning Brief**, **Sunday Review**, **Financial** or **Local**.
+Each sets a starting point. Changes save automatically for this paper. **Reset design**
+returns to the original look. To change one issue’s stories, use [Next edition](#edit-one-edition).
+
+**Sample** uses a local illustration and example stories. **Live preview** loads the
+next issue’s sources once and shows the selected design on those pages. Change the
+design without fetching the stories again. The date stays the same when you switch
+between **Regular edition** and **Sunday**. You can try a Sunday design on Tuesday’s
+stories without moving press time.
+
+Sunday follows the regular design until you change something under **Sunday**.
+**Use regular design** removes that override. Choosing Sunday Review as the regular
+design applies it throughout the week. The issue date still determines when the
+Sunday features appear. A locked issue keeps its studio settings.
+
+The EPUB uses the chosen type, spacing, headline columns and dividers. **Mixed** pairs
+serif text with sans serif headlines. Large print limits headlines to two columns
+and keeps at least regular spacing. A bundled face selected here goes into the EPUB
+and appears on the cover and PDF. **Paper’s own face** keeps the existing
+[masthead setting](#the-titles-typeface). A custom font file stays on your machine.
+Reader font settings can override the EPUB. PDFs use their own typesetting and
+page layout with the selected spacing and story photo treatment.
+
+**Story photos** controls how the paper prints photos from news and saved stories.
+It leaves source fetching, separate books, weather icons and puzzles alone.
+**As fetched** respects the reader’s color settings. Turning photos off at the
+source still takes precedence.
+
+For a hand-edited `digest.toml`, use `[design]` and optionally `[sunday_design]`.
+Each is a complete design. Omit the Sunday table to follow the regular one.
+
+```toml
+[design]
+face = "caslon"          # a bundled masthead key, omit to keep the paper’s own
+typography = "mixed"     # serif, mixed, sans
+density = "compact"      # compact, regular, airy
+columns = "three"        # one, two, three
+rules = "fine"           # fine, double, bold, none
+pictures = "mono"        # original, mono, none
+
+[sunday_design]
+face = "bodoni"
+density = "airy"
+columns = "one"
+rules = "none"
+```
+
 ## Edit one edition
 
 Open **Daily → Next edition**. The date under the masthead is the next scheduled morning

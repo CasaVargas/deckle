@@ -10,10 +10,11 @@ export function rmHow(rm: { address?: string }): string {
 }
 
 /** The Daily tab's tabs (Daily tab redesign §2): tomorrow's paper first, then what's in it. */
-export type Room = "today" | "sections" | "reading" | "editions" | "delivery";
+export type Room = "today" | "design" | "sections" | "reading" | "editions" | "delivery";
 
 export const ROOMS: { key: Room; title: string }[] = [
   { key: "today", title: "Today" },
+  { key: "design", title: "Design studio" },
   { key: "sections", title: "Sections" },
   { key: "reading", title: "Reading" },
   { key: "editions", title: "Editions" },

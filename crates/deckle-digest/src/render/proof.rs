@@ -16,6 +16,7 @@ pub struct Chapter {
 #[derive(Serialize)]
 pub struct Proof {
     pub snapshot: u64,
+    pub face: Option<String>,
     pub front: Vec<String>,
     pub news: Vec<String>,
     pub photos: BTreeMap<String, usize>,
@@ -33,13 +34,18 @@ pub fn compose(
     edits: &Edits,
 ) -> Gathered {
     let mut g = original.clone();
+    apply(&mut g, history, edits);
+    g
+}
+
+pub fn apply(g: &mut Gathered, history: &[crate::newspaper::EarlierStory], edits: &Edits) {
     edits.apply(&mut g.edition, &mut g.news, &mut g.reading);
     g.long_reads.retain(|lr| !edits.omitted("reading", &lr.id));
     g.reading_outcomes
         .retain(|(id, _)| !edits.omitted("reading", id));
     crate::newspaper::compose(&mut g.edition, history, edits);
-    edits.layout.reorder(&mut g);
-    g
+    edits.layout.reorder(g);
+    g.style_pictures();
 }
 
 pub fn render(
@@ -50,10 +56,14 @@ pub fn render(
     section: Option<&str>,
 ) -> Proof {
     let g = compose(original, history, edits);
+    prepared(snapshot, &g, section)
+}
+
+pub fn prepared(snapshot: u64, g: &Gathered, section: Option<&str>) -> Proof {
     let mut photos = BTreeMap::new();
     let e = &g.edition;
-    let plan = crate::front::front_plan(&g);
-    let print = crate::print::print_plan(&g, &plan);
+    let plan = crate::front::front_plan(g);
+    let print = crate::print::print_plan(g, &plan);
     let labels = crate::print::epub_labels(&print.book);
     let mut stories = BTreeMap::new();
     let mut chapters = Vec::new();
@@ -92,7 +102,7 @@ pub fn render(
         }
         (section_file(i), page)
     } else {
-        ("front.xhtml".into(), front_page(&g, &plan, &print, &labels))
+        ("front.xhtml".into(), front_page(g, &plan, &print, &labels))
     };
     let xhtml = String::from_utf8(html).expect("EPUB pages are UTF-8");
     for (path, png) in &e.assets {
@@ -130,7 +140,8 @@ pub fn render(
         chapters,
         stories,
         xhtml,
-        css: stylesheet(e.large_print),
+        face: e.design.face.clone(),
+        css: e.design.css(e.large_print),
         images,
     }
 }

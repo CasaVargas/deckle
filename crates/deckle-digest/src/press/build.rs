@@ -354,8 +354,9 @@ pub fn build_reading(
         return Err(PressError::new(PressErrorCode::SourceFailure));
     }
     section.key = "reading".into();
-    let (masthead, _) = cfg.masthead.resolve_or_fall_back(&cfg.title);
-    let gathered = crate::Gathered {
+    let design = cfg.design_for(date);
+    let (masthead, _) = design.font(&cfg.masthead).resolve_or_fall_back(&cfg.title);
+    let mut gathered = crate::Gathered {
         edition: crate::Edition {
             large_print: cfg.large_print,
             paper: cfg.title.clone(),
@@ -363,6 +364,7 @@ pub fn build_reading(
             place: cfg.place.clone(),
             weather_line: None,
             masthead,
+            design,
             sections: vec![section],
             assets: Vec::new(),
         },
@@ -373,6 +375,7 @@ pub fn build_reading(
         notes: Vec::new(),
         names: Vec::new(),
     };
+    gathered.style_pictures();
     let mut inline_context = context.clone();
     inline_context.books = false;
     render_fresh(&isolated, &inline_context, &gathered)

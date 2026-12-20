@@ -90,6 +90,10 @@ pub struct Config {
     /// the default.
     #[serde(skip_serializing_if = "crate::masthead::MastheadFont::is_default")]
     pub masthead: crate::masthead::MastheadFont,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub design: Option<crate::design::Design>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sunday_design: Option<crate::design::Design>,
     pub place: String,
     pub latitude: Option<f64>,
     pub longitude: Option<f64>,
@@ -274,6 +278,8 @@ impl Default for Config {
             paper_id: None,
             llm: Default::default(),
             title: "The Deckle Daily".into(),
+            design: None,
+            sunday_design: None,
             masthead: crate::masthead::MastheadFont::default(),
             place: String::new(),
             latitude: None,

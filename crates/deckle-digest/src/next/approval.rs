@@ -50,7 +50,12 @@ pub fn load(cfg: &Config, date: NaiveDate) -> Result<Option<Gathered>, String> {
     {
         return Err(invalid());
     }
-    g.edition.masthead = cfg.masthead.resolve_or_fall_back(&g.edition.paper).0;
+    g.edition.masthead = g
+        .edition
+        .design
+        .font(&cfg.masthead)
+        .resolve_or_fall_back(&g.edition.paper)
+        .0;
     Ok(Some(g))
 }
 

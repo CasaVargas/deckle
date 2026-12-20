@@ -337,7 +337,18 @@ export interface FeedConfig {
 }
 
 /** `digest.toml`, as the backend's `deckle_digest::Config` serializes it. */
+export interface PaperDesign {
+  face?: string;
+  typography: "serif" | "sans" | "mixed";
+  density: "compact" | "regular" | "airy";
+  columns: "one" | "two" | "three";
+  rules: "double" | "fine" | "bold" | "none";
+  pictures: "original" | "mono" | "none";
+}
+
 export interface DailyConfig {
+  design?: PaperDesign;
+  sunday_design?: PaperDesign;
   llm?: DailyEditorConfig;
   title: string;
   /** Who the paper is for. Absent while empty. */
@@ -1667,6 +1678,7 @@ export interface ReaderEdited {
 
 /** One reflowable chapter of the in-memory edition. Paths are EPUB-internal only. */
 export interface NewspaperProof {
+  face?: string | null;
   front: string[];
   news: string[];
   photos: Record<string, number>;

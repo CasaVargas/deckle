@@ -2461,7 +2461,13 @@ impl<'a> Layout<'a> {
 /// The edition `g` as a PDF for `screen`, its photos as `photos` asks.
 pub fn render(g: &Gathered, screen: Screen, photos: Photos) -> Vec<u8> {
     let page = screen.page();
-    let t = Type::for_width(page.0);
+    let mut t = Type::for_width(page.0);
+    use crate::design::Density;
+    t.body *= match g.edition.design.density {
+        Density::Compact if !g.edition.large_print => 0.93,
+        Density::Airy => 1.1,
+        _ => 1.0,
+    };
     let fonts = Fonts::new(g.edition.masthead);
     let print = crate::print::print_plan(g, &crate::front::front_plan(g));
     let doc = fitted(&fonts, g, t, photos, &print, page);
@@ -3592,6 +3598,7 @@ mod tests {
                 date: chrono::NaiveDate::from_ymd_opt(2026, 10, 26).unwrap(),
                 place: "Aberdale".into(),
                 weather_line: None,
+                design: Default::default(),
                 masthead: Masthead::default(),
                 sections: vec![
                     section(

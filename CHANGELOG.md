@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Design studio in the Daily.** Choose from five newspaper designs, then change the
+  masthead, type, spacing, headline columns, dividers and story photos. Try the sample
+  or open a live preview. Each paper can have a separate Sunday design.
+
 - **Lay out and lock the Daily.** Drag front-page stories into order, rewrite headlines,
   choose story sizes and a lead photo, and rearrange sections. Undo a change or save a
   layout for another day. Lock the issue to deliver the stories you previewed, even if

@@ -114,6 +114,7 @@ use std::sync::{Arc, Mutex};
 struct Loaded {
     id: u64,
     locked: bool,
+    studio: bool,
     cfg: Config,
     gathered: Gathered,
     history: Vec<EarlierStory>,
@@ -127,16 +128,26 @@ pub fn daily_proof(
     date: String,
     snapshot: Option<u64>,
     section: Option<String>,
+    studio: Option<deckle_digest::design::Design>,
 ) -> Result<Option<deckle_digest::render::proof::Proof>, String> {
     static ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     static LOAD: Mutex<()> = Mutex::new(());
-    let cfg = config_at(&digest_path(), paper.as_deref())?;
+    let mut cfg = config_at(&digest_path(), paper.as_deref())?;
+    // Only the studio can re-style a gather. Keep every source setting in the cache key.
+    if studio.is_some() {
+        cfg.design = None;
+        cfg.sunday_design = None;
+    }
     let day = date.parse().map_err(|_| "Invalid edition date")?;
     let locked = deckle_digest::next::approval::exists(&cfg, day);
     let last = || LAST.lock().unwrap_or_else(|e| e.into_inner());
     let loaded = if let Some(id) = snapshot {
         let Some(found) = last().clone().filter(|s| {
-            s.locked == locked && s.id == id && s.cfg == cfg && s.gathered.edition.date == day
+            s.studio == studio.is_some()
+                && s.locked == locked
+                && s.id == id
+                && s.cfg == cfg
+                && s.gathered.edition.date == day
         }) else {
             return Ok(None);
         };
@@ -154,6 +165,7 @@ pub fn daily_proof(
         let fresh = Arc::new(Loaded {
             id,
             locked,
+            studio: studio.is_some(),
             cfg: cfg.clone(),
             gathered,
             history,
@@ -161,18 +173,21 @@ pub fn daily_proof(
         *last() = Some(fresh.clone());
         fresh
     };
-    let edits = if loaded.locked {
-        Default::default()
-    } else {
-        deckle_digest::next::edits::load(&cfg, day)?
-    };
-    Ok(Some(deckle_digest::render::proof::render(
-        loaded.id,
-        &loaded.gathered,
-        &loaded.history,
-        &edits,
-        section.as_deref(),
-    )))
+    use deckle_digest::render::proof;
+    if loaded.locked {
+        return Ok(Some(proof::prepared(
+            loaded.id,
+            &loaded.gathered,
+            section.as_deref(),
+        )));
+    }
+    let edits = deckle_digest::next::edits::load(&cfg, day)?;
+    let mut g = loaded.gathered.clone();
+    if let Some(design) = studio {
+        g.edition.design = design;
+    }
+    proof::apply(&mut g, &loaded.history, &edits);
+    Ok(Some(proof::prepared(loaded.id, &g, section.as_deref())))
 }
 
 /// Apply a single intent to a fresh local view. A stale browser cannot edit a different issue.
@@ -201,6 +216,7 @@ pub fn daily_edit(
                 .clone()
                 .filter(|s| {
                     !s.locked
+                        && !s.studio
                         && s.id == snapshot
                         && s.cfg == cfg
                         && s.gathered.edition.date == draft.date

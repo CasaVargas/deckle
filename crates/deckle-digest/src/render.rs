@@ -367,7 +367,8 @@ fn front_page(
             .take_while(|&&(s, a)| e.sections[s].articles[a].extra.size != Size::Feature)
             .count();
         body.push_str("<table class=\"cols\">\n");
-        for row in tiles[..count].chunks(2) {
+        let columns = e.design.count(e.large_print);
+        for row in tiles[..count].chunks(columns) {
             body.push_str("<tr>");
             for &(s, a) in row {
                 let art = &e.sections[s].articles[a];
@@ -394,7 +395,7 @@ fn front_page(
                     esc(&e.sections[s].title), section_file(s), a+1, esc(&art.title)
                 ));
             }
-            if row.len() == 1 {
+            for _ in row.len()..columns {
                 body.push_str("<td></td>");
             }
             body.push_str("</tr>\n");
@@ -617,6 +618,9 @@ fn opf(e: &Edition, uid: &str, grids: &[Vec<GridPicture>]) -> Vec<u8> {
          <item id=\"cover-image\" href=\"cover.jpg\" media-type=\"image/jpeg\" properties=\"cover-image\"/>\n\
          <item id=\"front\" href=\"front.xhtml\" media-type=\"application/xhtml+xml\"/>\n",
     );
+    if e.design.embed() {
+        manifest.push_str("<item id=\"title-font\" href=\"title.ttf\" media-type=\"font/ttf\"/>\n");
+    }
     let mut spine = String::from("<itemref idref=\"front\"/>\n");
     for (i, s) in e.sections.iter().enumerate() {
         for (j, a) in s.articles.iter().enumerate() {
@@ -722,10 +726,13 @@ pub fn render_as(g: &Gathered, cover: Vec<u8>, photos: Photos) -> Files {
         ("OEBPS/content.opf".into(), opf(e, &uid, &grids)),
         ("OEBPS/toc.ncx".into(), ncx(e, &uid)),
         ("OEBPS/nav.xhtml".into(), nav(e)),
-        ("OEBPS/style.css".into(), stylesheet(e.large_print).into_bytes()),
+        ("OEBPS/style.css".into(), e.design.css(e.large_print).into_bytes()),
         ("OEBPS/cover.jpg".into(), cover),
         ("OEBPS/front.xhtml".into(), front_page(g, &plan, &print, &labels)),
     ];
+    if e.design.embed() {
+        files.push(("OEBPS/title.ttf".into(), e.masthead.bytes().to_vec()));
+    }
     for (href, png) in &e.assets {
         files.push((format!("OEBPS/{href}"), png.clone()));
     }

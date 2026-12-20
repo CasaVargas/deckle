@@ -4,13 +4,15 @@ import { api } from "./api";
 import { useI18n } from "./i18n";
 import { proofPage } from "./proofPage";
 import { arrange, customize, move } from "./layout";
-import type { IssueEdits, EditionStory, NewspaperProof, NextPaper } from "./types";
+import { family } from "./design";
+import type { PaperDesign, IssueEdits, EditionStory, NewspaperProof, NextPaper } from "./types";
 
 interface Props {
   paper: string | null;
   next: NextPaper;
   face: string;
   disabled: boolean;
+  studio?: PaperDesign;
   onProof: (proof: NewspaperProof | null) => void;
   onEdit: (edits: IssueEdits) => void;
   onSelect: (item: EditionStory) => void;
@@ -19,7 +21,7 @@ interface Props {
 const front = { section: null as string | null, anchor: "" };
 const readers = ["Paperwhite", "Scribe", "iPad"] as const;
 
-export default function LivePreview({ paper, next, face, onSelect, onProof, onEdit, disabled }: Props) {
+export default function LivePreview({ paper, next, face, onSelect, onProof, onEdit, disabled, studio }: Props) {
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const change = useRef(onEdit);
@@ -36,6 +38,7 @@ export default function LivePreview({ paper, next, face, onSelect, onProof, onEd
   const select = useRef(onSelect);
   select.current = onSelect;
   const edits = JSON.stringify(next.edits);
+  const design = JSON.stringify(studio);
   const previousEdits = useRef(edits);
   const loaded = useRef<{ refresh: number; request: Promise<NewspaperProof | null> } | null>(null);
 
@@ -51,10 +54,10 @@ export default function LivePreview({ paper, next, face, onSelect, onProof, onEd
     setError("");
     async function show() {
       const initial = loaded.current?.refresh !== refresh;
-      if (initial) loaded.current = { refresh, request: api.dailyProof(paper, next.date, null, null) };
+      if (initial) loaded.current = { refresh, request: api.dailyProof(paper, next.date, null, null, studio) };
       const base = await loaded.current!.request;
       if (!active) return;
-      const result = base && !initial ? await api.dailyProof(paper, next.date, base.snapshot, position.section) : base;
+      const result = base && !initial ? await api.dailyProof(paper, next.date, base.snapshot, position.section, studio) : base;
       if (!active) return;
       if (!result) setError(t("proof.stale"));
       setProof(result);
@@ -64,7 +67,7 @@ export default function LivePreview({ paper, next, face, onSelect, onProof, onEd
         .finally(() => { if (active) setBusy(false); });
     }, 0);
     return () => { active = false; clearTimeout(timer); };
-  }, [edits, paper, next.date, position.section, refresh]);
+  }, [edits, design, paper, next.date, position.section, refresh]);
 
   useLayoutEffect(() => {
     onProof(busy || error ? null : proof);
@@ -84,10 +87,12 @@ export default function LivePreview({ paper, next, face, onSelect, onProof, onEd
     if (!proof || !host.current || error) return;
     const root = host.current.shadowRoot ?? host.current.attachShadow({ mode: "open" });
     const style = document.createElement("style");
-    style.textContent = proof.css + `
+    // The EPUB body becomes an article inside a shadow root. Its title font is
+    // already loaded by the app, and the outer sheet supplies the page margins.
+    style.textContent = proof.css.replace(/@font-face\s*\{[^}]*\}/g, "").replace(/\bbody\b/g, "article") + `
       :host { display:block; color:#1a1b18; font: 1em/1.35 Georgia, serif; }
-      article { height:100%; column-width:var(--sheet); column-gap:24px; column-fill:auto; overflow-wrap:anywhere; }
-      .paper { font-family:${face}; font-weight:normal; line-height:1.12; }
+      article { height:100%; margin:0; column-width:var(--sheet); column-gap:24px; column-fill:auto; overflow-wrap:anywhere; }
+      .paper { font-family:${proof.face ? family(proof.face) : face}; font-weight:normal; line-height:1.12; }
       a, [data-story] { color:inherit; cursor:pointer; }
       a:hover, [data-story]:hover, :focus-visible { background:#d8ecdf; color:#154c3c; }
       img { max-width:100%; max-height:var(--height); object-fit:contain; }
@@ -225,7 +230,7 @@ export default function LivePreview({ paper, next, face, onSelect, onProof, onEd
         <select aria-label={t("proof.reader")} value={reader} onChange={(e) => setReader(e.target.value as typeof reader)}>
           {readers.map((r) => <option key={r}>{r}</option>)}
         </select>
-        {!next.locked && <button className="link" disabled={busy || disabled} aria-pressed={editing} onClick={() => { go(front); setEditing(!editing); }}>{t(editing ? "layout.read" : "layout.edit")}</button>}
+        {!studio && !next.locked && <button className="link" disabled={busy || disabled} aria-pressed={editing} onClick={() => { go(front); setEditing(!editing); }}>{t(editing ? "layout.read" : "layout.edit")}</button>}
         {!next.locked && <button className="link" disabled={busy || disabled} onClick={() => { go(front); setRefresh(refresh + 1); }}>{t("proof.refresh")}</button>}
       </div>
       {editing && !next.locked && <p className="small">{t("layout.hint")}</p>}
