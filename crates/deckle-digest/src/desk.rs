@@ -183,6 +183,9 @@ impl Desk {
         let mut candidates = Vec::new();
         for &section in news {
             for (index, a) in e.sections[section].articles.iter().enumerate() {
+                if crate::next::pen::original(a) {
+                    continue;
+                }
                 let title = source_title(a);
                 let keys = if is_recurring_feature(title) {
                     HashSet::new()
@@ -299,9 +302,9 @@ impl Desk {
         }
         for &s in news {
             let mut i = 0;
-            e.sections[s].articles.retain(|_| {
+            e.sections[s].articles.retain(|a| {
                 i += 1;
-                keep.contains(&(s, i - 1))
+                crate::next::pen::original(a) || keep.contains(&(s, i - 1))
             });
         }
     }

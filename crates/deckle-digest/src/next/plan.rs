@@ -860,7 +860,41 @@ pub fn plan_with(i: &Inputs, choices: Result<Edits, String>) -> NextPaper {
 
     let planned: Vec<usize> = on.iter().map(|r| r.planned).collect();
     let plan: Vec<PlanRow> = on.into_iter().map(|r| r.row).collect();
-    let pages = estimate(&plan, &planned, i.history, cfg);
+    let mut pages = estimate(&plan, &planned, i.history, cfg);
+    if let Ok(book) = super::pen::load(cfg) {
+        let mut own = Vec::new();
+        let mut chars = 0usize;
+        for piece in book.issue(date) {
+            let story = piece.story();
+            if edits.omitted(&story.section, &story.id) {
+                continue;
+            }
+            chars += piece.body.chars().count();
+            own.push(Tile {
+                key: story.section.clone(),
+                kicker: piece.section().into(),
+                title: Some(piece.title.clone()),
+                story: Some(story),
+                reason: None,
+                dashed: false,
+            });
+        }
+        pages = pages.saturating_add((chars as f64 / POSITIONS_PER_PAGE).ceil() as u32);
+        let selected = own.iter().position(|t| {
+            t.story
+                .as_ref()
+                .is_some_and(|s| edits.is_lead(&s.section, &s.id))
+        });
+        let local = lead_tile.as_ref().is_some_and(|t| t.key == "local");
+        if let Some(index) =
+            selected.or_else(|| (!own.is_empty() && !local && pinned.is_none()).then_some(0))
+            && let Some(mut displaced) = lead_tile.replace(own.remove(index))
+        {
+            displaced.reason = None;
+            own.push(displaced);
+        }
+        tiles.splice(0..0, own);
+    }
     let layout = &edits.layout;
     if *layout != Default::default() {
         for tile in lead_tile.iter_mut().chain(&mut tiles).chain(&mut inside) {

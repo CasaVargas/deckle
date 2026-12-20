@@ -1727,3 +1727,14 @@ export interface NewspaperProof {
   css: string;
   images: Record<string, string>;
 }
+
+export interface Piece {
+  id: string;
+  letter: boolean;
+  date: string | null;
+  title: string;
+  byline: string;
+  body: string;
+}
+export interface PenBook { revision: number; pieces: Piece[] }
+export interface PenChange { revision: number; piece: Piece; delete: boolean }

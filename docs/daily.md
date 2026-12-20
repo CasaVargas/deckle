@@ -70,6 +70,30 @@ Deckle keeps one proof in memory. Opening another preview replaces it. Reload
 sources if the review expires. Reviewing sends nothing, leaves saved reading in
 place and does not add a copy to the archive.
 
+## Editor’s Pen
+
+Choose a paper in **Daily → Editor’s Pen**, then **New article** or **New letter**.
+Give it a headline, add a byline if you like and write in the space below.
+Separate paragraphs with a blank line. Select words for bold or italic, or
+use the toolbar to add a subhead or quotation. The preview updates as you
+type. On a narrow screen, switch between **Edit** and **Preview**.
+
+**Save draft** keeps the piece out of the paper. Select it and choose **Edit**
+to keep writing. **Include in edition** adds it to the date shown, initially
+the next issue. Choose a date when your paper runs. Each issue can have one
+letter and several original articles. They sit outside the automatic news
+limit. Check placement in **Next edition** and review the PDF in **Press Room**.
+
+Use **Update edition** to revise or reschedule a piece. **Move to drafts**
+withdraws it. Unlock a locked issue before changing its contents, or use
+**Copy to draft** to start another piece from it.
+
+Deckle stores each paper’s Markdown and dates in `editors-pen.json` beside
+its edition edits. The web app previews and saves on your Deckle server.
+Links and images keep only their text. The writer fetches no media and the
+AI editor skips original copy. Included writing travels with the paper to
+the destinations you set up.
+
 ## Editorial desk
 
 Choose a paper in **Daily → Editorial desk**. **Review stories** loads the same

@@ -1588,3 +1588,118 @@ fn editorial_review_survives_lock_and_offline_epub() {
     );
     assert_eq!(net.count(), calls);
 }
+
+#[test]
+fn editors_pen_keeps_drafts_private_and_locks_originals() {
+    use deckle_digest::{
+        next::{
+            approval,
+            edits::Edits,
+            pen::{self, Change, Piece},
+        },
+        render::proof,
+    };
+    let root = tempfile::tempdir().unwrap();
+    let mut cfg = paper_cfg();
+    cfg.press_path = Some(root.path().join("press.json"));
+    cfg.reading.queue_path = Some(root.path().join("queue.jsonl"));
+    cfg.full_text = false;
+    cfg.sections = vec![SectionKind::Feeds];
+    let date = t0().date_naive();
+    let add = |revision, title: &str, letter, date| {
+        pen::save(
+            &cfg,
+            Change {
+                revision,
+                delete: false,
+                piece: Piece {
+                    id: uuid::Uuid::nil(),
+                    letter,
+                    date,
+                    title: title.into(),
+                    byline: "By Kim".into(),
+                    body: format!("**{title}** in print."),
+                },
+            },
+        )
+    };
+    add(0, "Private draft", false, None).unwrap();
+    assert!(add(0, "Stale", false, None).is_err());
+    add(1, "Local report", false, Some(date)).unwrap();
+    let book = add(2, "Dear readers", true, Some(date)).unwrap();
+    assert!(add(3, "Duplicate", true, Some(date)).is_err());
+    assert_eq!(book.issue(date).next().unwrap().title, "Dear readers");
+    assert_eq!(book.issue(date.succ_opt().unwrap()).count(), 0);
+    let mut other = cfg.clone();
+    other.press_path = Some(root.path().join("other/press.json"));
+    assert!(pen::load(&other).unwrap().pieces.is_empty());
+    let mut g = deckle_digest::gather_with(
+        &cfg,
+        date,
+        t0(),
+        &Counting::new(),
+        &deckle_digest::GatherOptions {
+            defer_edits: true,
+            ..Default::default()
+        },
+    );
+    proof::apply(
+        &mut g,
+        &[],
+        &Edits {
+            limit: Some(1),
+            ..Default::default()
+        },
+        &cfg.desk,
+    );
+    approval::lock(&cfg, &g).unwrap();
+    let frozen = approval::load(&cfg, date).unwrap().unwrap();
+    let files = deckle_digest::render::render(&frozen, vec![]);
+    let contains = |s: &str| {
+        files
+            .iter()
+            .any(|(_, data)| String::from_utf8_lossy(data).contains(s))
+    };
+    assert!(contains("<strong>Dear readers</strong>"));
+    assert!(contains("<strong>Local report</strong>"));
+    assert!(!contains("Private draft"));
+    let mut piece = book.pieces[1].clone();
+    piece.date = None;
+    assert!(
+        pen::save(
+            &cfg,
+            Change {
+                revision: 3,
+                piece,
+                delete: false
+            }
+        )
+        .is_err()
+    );
+    assert!(add(3, "Late", false, Some(date)).is_err());
+    let book = pen::save(
+        &cfg,
+        Change {
+            revision: 3,
+            piece: book.pieces[0].clone(),
+            delete: true,
+        },
+    )
+    .unwrap();
+    assert_eq!(book.pieces.len(), 2);
+}
+
+#[test]
+fn editors_pen_renders_text_without_active_content() {
+    let html = deckle_digest::next::pen::markdown(
+        "## Title\n\n**Yes** <script>alert(1)</script> ![alt](https://example.org) [words](javascript:alert(1))",
+    );
+    assert!(
+        html.contains("<strong>Yes</strong>")
+            && html.contains("&lt;script&gt;")
+            && html.contains("alt words")
+    );
+    for forbidden in ["<script", "<img", "https:", "javascript:", "<a "] {
+        assert!(!html.contains(forbidden));
+    }
+}

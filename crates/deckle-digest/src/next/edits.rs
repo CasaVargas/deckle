@@ -213,6 +213,10 @@ impl Edits {
                 continue;
             }
             s.articles.retain_mut(|a| {
+                if let Some(story) = a.extra.source.as_ref().filter(|_| super::pen::original(a)) {
+                    a.extra.chosen_lead = self.is_lead(&story.section, &story.id);
+                    return !self.omitted(&story.section, &story.id);
+                }
                 a.extra.chosen_lead = self.is_lead(&s.key, &a.title);
                 if desk.is_default() {
                     budget.keep(&s.key, &a.title)

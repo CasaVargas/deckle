@@ -1478,6 +1478,7 @@ dependencies = [
  "lettre",
  "libc",
  "pdf-writer",
+ "pulldown-cmark",
  "quick-xml",
  "rand 0.9.5",
  "regex",

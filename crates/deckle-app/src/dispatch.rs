@@ -239,6 +239,8 @@ commands! { ctx;
     daily_edit { paper: Option<String>, date: String, change: deckle_digest::next::edits::Change } => next::daily_edit(paper,date,change),
     daily_next { paper: Option<String> } => next::daily_next(paper),
     daily_next_refresh { paper: Option<String> } => next::daily_next_refresh(paper),
+    daily_pen { paper: Option<String>, change:Option<deckle_digest::next::pen::Change> } => next::daily_pen(paper,change),
+    daily_pen_preview { body:String } => next::daily_pen_preview(body),
     daily_press { paper:Option<String>, date:String, snapshot:Option<u64>, screen:deckle_digest::pdf::Screen } => next::press::review(paper,date,snapshot,screen),
     daily_press_page { paper:Option<String>, date:String, snapshot:u64, id:u64, index:usize, large:bool } => next::press::page(paper,date,snapshot,id,index,large),
     daily_proof { paper: Option<String>, date: String, snapshot:Option<u64>, section:Option<String>, studio:Option<deckle_digest::design::Design>, desk:Option<deckle_digest::desk::Desk> } => next::daily_proof(paper,date,snapshot,section,studio,desk),

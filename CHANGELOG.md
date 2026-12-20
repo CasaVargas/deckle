@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Editor’s Pen in the Daily.** Write articles and one editor’s letter per
+  issue, preview the text as you type and keep drafts for each paper. Choose
+  an edition date to include your writing in the EPUB and PDF.
 - **Press Room in the Daily.** Review every page of the PDF before delivery.
   Change the paper size, zoom in and jump to missing photos, repeated stories,
   unavailable sources or awkward page breaks. Review a locked edition offline.
