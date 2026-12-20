@@ -55,16 +55,17 @@ pub fn next_at(
 }
 
 /// Stops the next scheduled edition (`on`), or restarts the presses.
-pub fn stop_at(
+fn stop_at(
     digest: &Path,
+    paper: Option<&str>,
     on: bool,
     at: Option<(u8, u8)>,
     now: DateTime<Tz>,
 ) -> Result<(), String> {
-    let cfg = config_at(digest, None)?;
+    let cfg = config_at(digest, paper)?;
     let stop = match on {
         true => Some(
-            deckle_digest::press::press(at, None, now)
+            deckle_digest::press::scheduled(at, None, now, &cfg.schedule.days)
                 .next
                 .map(|n| n.date_naive())
                 .ok_or("nothing is scheduled; there's no press to stop")?,
@@ -108,6 +109,23 @@ pub fn daily_next(paper: Option<String>) -> Result<NextPaper, String> {
     )
 }
 
+/// Apply a single intent to a fresh local view. A stale browser cannot edit a different issue.
+pub fn daily_edit(
+    paper: Option<String>,
+    date: String,
+    change: deckle_digest::next::edits::Change,
+) -> Result<NextPaper, String> {
+    static WRITER: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _guard = WRITER.lock().map_err(|_| "Edition editor unavailable")?;
+    let draft = daily_next(paper.clone())?;
+    if draft.date.to_string() != date {
+        return Err("The edition date changed. Refresh the paper.".into());
+    }
+    let cfg = config_at(&digest_path(), paper.as_deref())?;
+    deckle_digest::next::edits::update(&cfg, now().date_naive(), &draft, change)?;
+    daily_next(paper)
+}
+
 /// Runs `f` unless another call holding `flag` is still running; says whether it ran.
 fn single_flight(flag: &AtomicBool, f: impl FnOnce()) -> bool {
     if flag.swap(true, Ordering::AcqRel) {
@@ -139,7 +157,13 @@ pub fn daily_next_refresh(paper: Option<String>) -> Result<NextPaper, String> {
 /// Stop the presses is the household's (one `press.json`, as in the CLI): it stops the
 /// selected paper's next edition date for every paper.
 pub fn press_stop(on: bool, paper: Option<String>) -> Result<NextPaper, String> {
-    stop_at(&digest_path(), on, schedule_at(paper.as_deref()), now())?;
+    stop_at(
+        &digest_path(),
+        paper.as_deref(),
+        on,
+        schedule_at(paper.as_deref()),
+        now(),
+    )?;
     daily_next(paper)
 }
 
@@ -197,12 +221,12 @@ mod tests {
             )
             .unwrap()
         };
-        stop_at(&digest, true, Some((5, 30)), now()).unwrap();
+        stop_at(&digest, None, true, Some((5, 30)), now()).unwrap();
         let p = paper(&digest);
         assert_eq!(p.press.stopped, Some(now().date_naive() + Days::new(1)));
         assert_eq!(p.date, now().date_naive() + Days::new(2));
         assert!(dir.path().join("press.json").exists());
-        stop_at(&digest, false, Some((5, 30)), now()).unwrap();
+        stop_at(&digest, None, false, Some((5, 30)), now()).unwrap();
         assert_eq!(paper(&digest).press.stopped, None);
     }
 
@@ -246,13 +270,23 @@ mod tests {
                 .count()
         };
         assert_eq!((sent(&p), sent(&main)), (1, 0));
+        use deckle_digest::next::edits::{self, Change};
+        let kid = config_at(&digest, Some("kid")).unwrap();
+        edits::update(&kid, now().date_naive(), &p, Change::Limit(Some(3))).unwrap();
+        assert_eq!(edits::load(&kid, p.date).unwrap().limit, Some(3));
+        assert_eq!(
+            edits::load(&config_at(&digest, None).unwrap(), p.date)
+                .unwrap()
+                .limit,
+            None
+        );
     }
 
     #[test]
     fn press_stop_without_schedule_errors() {
         let (_dir, digest) = files();
         assert_eq!(
-            stop_at(&digest, true, None, now()),
+            stop_at(&digest, None, true, None, now()),
             Err("nothing is scheduled; there's no press to stop".to_owned())
         );
     }

@@ -89,6 +89,15 @@ pub fn morgue_open(date: String) -> Result<(), String> {
 // ---- next ---------------------------------------------------------------------------
 
 #[tauri::command]
+pub async fn daily_edit(
+    paper: Option<String>,
+    date: String,
+    change: deckle_digest::next::edits::Change,
+) -> Result<NextPaper, String> {
+    blocking(move || deckle_app::next::daily_edit(paper, date, change)).await
+}
+
+#[tauri::command]
 pub fn daily_next(paper: Option<String>) -> Result<NextPaper, String> {
     deckle_app::next::daily_next(paper)
 }
@@ -590,9 +599,14 @@ pub fn edition_preview(paper: Option<String>) -> Option<Preview> {
 }
 
 #[tauri::command]
-pub fn daily_run(app: AppHandle, send: bool, paper: Option<String>) -> Result<(), String> {
+pub fn daily_run(
+    app: AppHandle,
+    send: bool,
+    paper: Option<String>,
+    date: Option<deckle_digest::chrono::NaiveDate>,
+) -> Result<(), String> {
     let exe = current_exe()?;
-    deckle_app::daily::daily_run(Arc::new(TauriEvents(app)), exe, send, paper)
+    deckle_app::daily::daily_run(Arc::new(TauriEvents(app)), exe, send, paper, date)
 }
 
 #[tauri::command]

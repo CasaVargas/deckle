@@ -2715,13 +2715,25 @@ fn next_paper(
     cfg: &deckle_digest::Config,
     now: deckle_digest::chrono::DateTime<deckle_digest::chrono_tz::Tz>,
 ) -> deckle_digest::next::plan::NextPaper {
+    let at = match &cfg.paper {
+        None => schedule_at(),
+        Some(paper) => deckle_digest::schedule::status()
+            .papers
+            .into_iter()
+            .find(|p| p.slug == paper.slug)
+            .and_then(|p| p.at)
+            .and_then(|at| deckle_digest::schedule::parse_at(&at).ok()),
+    };
+    let state = cfg
+        .state_file("readership.json")
+        .unwrap_or_else(deckle_readership::state_path);
     deckle_readership::sizes::next_paper(
         cfg,
         now,
-        schedule_at(),
-        &deckle_readership::state_path(),
+        at,
+        &state,
         &next_cache(),
-        &deckle_core::wordwise::default_cache_dir().join("digest"),
+        &cfg.work_dir(&deckle_core::wordwise::default_cache_dir()),
     )
 }
 
@@ -2834,6 +2846,8 @@ fn paper_config(path: &Path, paper: Option<&str>) -> Result<deckle_digest::Confi
             deckle_digest::papers::load_one(path, slug)?
         }
     };
+    // The app and CLI resolve one-issue edits beside this paper's press state.
+    cfg.press_path = Some(path.with_file_name("press.json"));
     cfg.color_kindle = deckle_core::screens::any_color_kindle(
         // A damaged devices file reads as no color Kindle seen; nothing is saved here.
         &deckle_core::devices::DeviceRegistry::load(&deckle_core::devices::default_registry_file())
@@ -3794,7 +3808,7 @@ fn digest(
             forget,
         } => digest_subscribe(json, &path, site, username, stdin, test, forget),
         cli::DigestCommand::Next { fetch } => {
-            let cfg = load_digest_config(&path)?;
+            let cfg = paper_config(&path, paper)?;
             let now =
                 deckle_digest::chrono::Utc::now().with_timezone(&deckle_digest::tz::local_tz());
             if fetch {
@@ -3829,9 +3843,14 @@ fn digest(
                         let next = if daemon_install() {
                             deckle_digest::schedule::config_next_press(&cfg.schedule, now)
                         } else {
-                            deckle_digest::press::press(schedule_at(), None, now)
-                                .next
-                                .map(|n| n.date_naive())
+                            deckle_digest::press::scheduled(
+                                schedule_at(),
+                                None,
+                                now,
+                                &cfg.schedule.days,
+                            )
+                            .next
+                            .map(|n| n.date_naive())
                         };
                         next.ok_or("nothing is scheduled; there's no press to stop")?
                     }

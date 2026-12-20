@@ -207,6 +207,9 @@ pub fn build_fresh_noted(
     if let Some(paper) = &mut isolated.paper {
         paper.state_dir = inputs.join("paper");
     }
+    let edits = crate::next::edits::path(&isolated);
+    std::fs::create_dir_all(edits.parent().expect("private inputs")).map_err(storage)?;
+    snapshot(&crate::next::edits::path(cfg), &edits)?;
     // Gathering uses bundle desire to collect full-size photo masters. Keep only this
     // private target; rendering below never invokes the export/delivery pipeline.
     isolated.export = vec![crate::config::ExportConfig {

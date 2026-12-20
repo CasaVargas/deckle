@@ -657,10 +657,16 @@ pub fn daily_run(
     exe: PathBuf,
     send: bool,
     paper: Option<String>,
+    date: Option<deckle_digest::chrono::NaiveDate>,
 ) -> Result<(), String> {
     let preview = digest_cache().join("preview");
     std::fs::create_dir_all(&preview).map_err(|e| e.to_string())?;
-    let args = run_args(send, &preview, paper.as_deref());
+    let mut args = run_args(send, &preview, paper.as_deref());
+    // Preview exactly the issue on screen, even if the press clock has just rolled over.
+    // Sending still builds today so it can commit the queue and archive normally.
+    if let Some(date) = date.filter(|_| !send) {
+        args.extend(["--date".to_owned(), date.to_string()]);
+    }
     std::thread::spawn(move || {
         let result = match deckle_core::quiet::command(&exe).args(&args).output() {
             Ok(out) => parse_run(out.status.success(), &out.stdout, &out.stderr),
@@ -1198,7 +1204,7 @@ mod tests {
         // What `digest build --json` prints, as far as `parse_run` reads it.
         std::fs::write(
             &exe,
-            "#!/bin/sh\nprintf '%s\\n' '{\"title\":\"The Morning Deckle\"}'\necho 'inbox: saved 1' >&2\n",
+            "#!/bin/sh\ncase \"$*\" in *--date\\ 2026-12-21) ;; *) exit 1 ;; esac\nprintf '%s\\n' '{\"title\":\"The Morning Deckle\"}'\necho 'inbox: saved 1' >&2\n",
         )
         .unwrap();
         std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -1207,7 +1213,14 @@ mod tests {
             events: Default::default(),
             done: std::sync::Mutex::new(Some(tx)),
         });
-        daily_run(rec.clone(), exe, false, None).unwrap();
+        daily_run(
+            rec.clone(),
+            exe,
+            false,
+            None,
+            Some("2026-12-21".parse().unwrap()),
+        )
+        .unwrap();
         rx.recv_timeout(std::time::Duration::from_secs(30))
             .expect("daily-finished");
         let events = rec.events.lock().unwrap();

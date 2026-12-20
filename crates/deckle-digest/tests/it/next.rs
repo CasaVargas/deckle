@@ -1154,3 +1154,109 @@ fn the_preview_and_the_press_leave_out_the_same_national_story() {
         labels(&p)
     );
 }
+
+#[test]
+fn edition_choices_reach_the_epub_and_expire() {
+    use deckle_digest::next::edits::{self, Change};
+    let root = tempfile::tempdir().unwrap();
+    let mut setup = Setup::new();
+    setup.cfg.sections = vec![SectionKind::Feeds];
+    setup.cfg.full_text = false;
+    setup.cfg.press_path = Some(root.path().join("press.json"));
+    setup.cfg.reading.queue_path = Some(root.path().join("reading.jsonl"));
+    let net = Counting::new();
+    refresh(&setup.cfg, &mut setup.live, t0(), &net);
+    let mut draft = setup.plan();
+    let date = draft.date;
+    let chosen = draft.inside[0].story.clone().unwrap();
+    let first = draft.lead.as_ref().unwrap().story.clone().unwrap();
+    let initial_pages = draft.pages;
+    let apply = |draft: &mut NextPaper, change| {
+        edits::update(&setup.cfg, now().date_naive(), draft, change).unwrap();
+        *draft = deckle_digest::next::plan::plan_with(
+            &Inputs {
+                cfg: &setup.cfg,
+                now: now(),
+                at: Some((5, 30)),
+                stopped: None,
+                queue: &[],
+                live: &setup.live,
+                history: &setup.history,
+                shares: &setup.shares,
+                week: vec![],
+            },
+            edits::load(&setup.cfg, date),
+        );
+    };
+    apply(&mut draft, Change::Lead(chosen.clone()));
+    assert_eq!(draft.lead.as_ref().unwrap().story.as_ref(), Some(&chosen));
+    let build = || {
+        let (report, g) = deckle_digest::build_gathered(
+            &setup.cfg,
+            date,
+            t0(),
+            root.path(),
+            &net,
+            &Default::default(),
+        )
+        .unwrap();
+        let front = deckle_core::epub::EpubReader::open(&report.epub)
+            .unwrap()
+            .read_string("OEBPS/front.xhtml")
+            .unwrap();
+        let (s, a) = deckle_digest::front::front_plan(&g).lead.unwrap();
+        assert!(front.contains(&format!(r#"class="lead" id="t{s}-{a}""#)));
+        g
+    };
+    let g = build();
+    assert_eq!(deckle_digest::front::front_plan(&g).lead, Some((0, 2)));
+    apply(&mut draft, Change::Limit(Some(1)));
+    assert!(draft.pages < initial_pages);
+    let g = build();
+    assert_eq!(g.edition.sections[0].articles.len(), 1);
+    assert_eq!(g.edition.sections[0].articles[0].title, chosen.title);
+    apply(&mut draft, Change::Omit(chosen.clone()));
+    assert_eq!(draft.lead.as_ref().unwrap().story.as_ref(), Some(&first));
+    assert_eq!(build().edition.sections[0].articles[0].title, first.title);
+    assert_eq!(
+        edits::load(&setup.cfg, date.succ_opt().unwrap()).unwrap(),
+        Default::default()
+    );
+    apply(&mut draft, Change::Restore(chosen));
+    assert!(draft.edits.omitted.is_empty());
+    apply(&mut draft, Change::Reset);
+    assert_eq!(draft, setup.plan());
+    let file = root.path().join("edition-edits.json");
+    std::fs::write(&file, "{").unwrap();
+    assert!(edits::update(&setup.cfg, date, &draft, Change::Reset).is_err());
+    assert_eq!(std::fs::read_to_string(file).unwrap(), "{");
+}
+
+#[test]
+fn excluded_saved_story_stays_queued_and_is_not_fetched() {
+    use deckle_digest::next::edits::{self, Change};
+    let root = tempfile::tempdir().unwrap();
+    let mut s = Setup::new();
+    s.cfg.sections = vec![SectionKind::Reading];
+    s.cfg.press_path = Some(root.path().join("press.json"));
+    let file = root.path().join("reading.jsonl");
+    s.cfg.reading.queue_path = Some(file.clone());
+    s.queue = two_saved().into_iter().take(1).collect();
+    let bytes = serde_json::to_vec(&s.queue[0]).unwrap();
+    std::fs::write(&file, &bytes).unwrap();
+    let draft = s.plan();
+    let item = draft.lead.as_ref().unwrap().story.clone().unwrap();
+    edits::update(&s.cfg, draft.date, &draft, Change::Omit(item)).unwrap();
+    let g = deckle_digest::gather(&s.cfg, draft.date, t0(), &Counting::new());
+    assert!(g.reading.is_none() && g.reading_outcomes.is_empty());
+    assert_eq!(std::fs::read(file).unwrap(), bytes);
+}
+
+#[test]
+fn a_weekly_edition_skips_to_the_next_scheduled_date() {
+    let mut s = Setup::new();
+    s.cfg.schedule.days = vec![deckle_digest::config::Day::Sun];
+    assert_eq!(s.plan().date.to_string(), "2026-10-25");
+    s.stopped = Some(s.plan().date);
+    assert_eq!(s.plan().date.to_string(), "2026-11-01");
+}

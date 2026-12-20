@@ -518,6 +518,8 @@ pub(crate) fn story_body(
         vec![None; x.photos.len()]
     };
     let extra = crate::Extra {
+        chosen_lead: false,
+        saved_id: None,
         photos: fetched
             .iter()
             .zip(&x.photos)

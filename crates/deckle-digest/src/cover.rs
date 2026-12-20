@@ -391,7 +391,14 @@ fn outlet_of(meta: &str) -> Option<&str> {
 /// The lead story, `(section, article)`, by [`crate::front::lead`].
 pub fn lead_of(g: &Gathered) -> Option<(usize, usize)> {
     let c = crate::front::candidates(g);
-    crate::front::lead(&c).map(|i| (c[i].section, c[i].article))
+    c.iter()
+        .position(|x| {
+            g.edition.sections[x.section].articles[x.article]
+                .extra
+                .chosen_lead
+        })
+        .or_else(|| crate::front::lead(&c))
+        .map(|i| (c[i].section, c[i].article))
 }
 
 /// The cover as a JPEG.

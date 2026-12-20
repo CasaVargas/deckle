@@ -193,6 +193,7 @@ pub fn run() {
             wrap::shelf_status,
             wrap::shelf_forget,
             wrap::shelf_set,
+            wrap::daily_edit,
             wrap::daily_next,
             wrap::daily_next_refresh,
             wrap::press_stop,

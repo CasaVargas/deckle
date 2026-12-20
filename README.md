@@ -29,7 +29,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/readme/hero.jpg" width="960" alt="Tomorrow’s front page in Daily, with local headlines, saved articles, a 5:30 am press time and a week of reading activity. Fictional edition.">
+  <img src="docs/screenshots/readme/hero.jpg" width="960" alt="Daily’s Next edition with a selected headline, Make lead story, a 30-page estimate and a 5:30 am press time. Fictional edition.">
 </p>
 
 Choose your town, feeds and interests. Save an article during the day and see it on tomorrow's
@@ -67,6 +67,9 @@ finish. Deckle sets one each morning:
 
 - **The front page is the cover.** Masthead, date, weather and the lead headlines, so your
   reader's library tile is today's paper. Ten masthead faces to choose from.
+- **Edit just the next edition.** Pick a headline for the lead, leave a story out or set a
+  news limit. The page estimate changes with your choices. Saved articles you leave out wait
+  for the next paper. [How it works](docs/daily.md#edit-one-edition).
 - **Whole stories, with photos.** Each story is pulled in full, the way Reader View does it, with
   photos turned grayscale for e-ink, or kept in color for a Colorsoft. Nothing opens a browser. A paywalled story runs as a brief.
 - **Your town and what you follow.** Weather, local news for your town and any other place, each

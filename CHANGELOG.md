@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Edit one edition of the Daily.** The new front page lets you choose the lead, leave out a
+  story or limit the news for one issue. The page estimate updates as you go. Preview builds
+  the date on the page, including when your paper only prints on certain days.
+
 ## 0.16.2 — safer settings, library recovery and daily paper retries
 
 - **Security updates in the libraries Deckle uses.** lettre (0.11.26), which sends email to a

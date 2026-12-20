@@ -125,6 +125,9 @@ pub struct Article {
 /// The parts of a story the edition bundle carries and the EPUB doesn't.
 #[derive(Clone, Debug, Default)]
 pub struct Extra {
+    /// Local editorial metadata. It never goes into an exported bundle.
+    pub saved_id: Option<String>,
+    pub chosen_lead: bool,
     /// One per photo, in [`Article::photos`] order (or empty: none known).
     pub photos: Vec<PhotoExtra>,
     pub byline: Option<String>,
@@ -499,10 +502,15 @@ pub fn gather_with_editor(
             .unwrap_or_else(reading::ReadingQueue::default_path),
     );
     // Saved articles are the main paper's (many papers §3): another paper never prints them.
-    let saved = match cfg.paper {
+    let edits = next::edits::load(cfg, date).unwrap_or_else(|e| {
+        notes.push(format!("Could not read edition edits: {e}"));
+        Default::default()
+    });
+    let mut saved = match cfg.paper {
         None => queue.for_edition(date, cfg.reading.max_items),
         Some(_) => Vec::new(),
     };
+    saved.retain(|e| !edits.omitted("reading", &e.id));
     let mut kinds = cfg.sections.clone();
     if !cfg.interests.is_empty() && !kinds.contains(&SectionKind::Interests) {
         notes.push(sources::interests::NOT_IN_SECTIONS.into());
@@ -732,6 +740,7 @@ pub fn gather_with_editor(
             s.key = config::section_key(*kind, name);
         }
     }
+    edits.apply(&mut edition, &mut news, &mut g_reading);
     // Only the paper of the day (or the next one, built late) is kept: a preview of another date
     // prints a puzzle but neither stores it nor prunes the real ones.
     let today = now.with_timezone(&tz::local_tz()).date_naive();

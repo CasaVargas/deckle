@@ -935,7 +935,22 @@ export interface Press {
   since: string;
 }
 
+export interface EditionStory {
+  section: string;
+  id: string;
+  title: string;
+}
+
+export type EditionChange =
+  | { lead: EditionStory }
+  | { omit: EditionStory }
+  | { restore: EditionStory }
+  | { limit: number | null }
+  | "automatic"
+  | "reset";
+
 export interface Tile {
+  story: EditionStory | null;
   key: string;
   kicker: string;
   title: string | null;
@@ -973,6 +988,8 @@ export interface WeekDay {
 }
 
 export interface NextPaper {
+  edits: { lead: EditionStory | null; omitted: EditionStory[]; limit: number | null };
+  editError: string | null;
   press: Press;
   paper: string;
   place: string;
@@ -981,6 +998,7 @@ export interface NextPaper {
   weather: boolean;
   lead: Tile | null;
   tiles: Tile[];
+  inside: Tile[];
   checked: string | null;
   plan: PagePlanRow[];
   off: PagePlanRow[];

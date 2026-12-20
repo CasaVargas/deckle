@@ -3,7 +3,7 @@
 A morning paper built on your machine and delivered to your Kindle. This page holds the full
 reference; the README has the overview.
 
-In the app: the **Daily** tab shows tomorrow's paper as it stands (below), sets up the paper
+In the app: the **Daily** tab shows the next edition as it stands (below), sets up the paper
 (name, place, feeds), saves links to Your Reading, copies the bookmarklet, sets the press time, and
 builds or sends an edition on demand. Everything below is the same thing from the command line; both edit the same
 `digest.toml`, and your own comments in it are kept.
@@ -27,13 +27,36 @@ deckle digest morgue search mill    # every kept edition: list, search, show, se
 deckle digest watch                 # keep running; deliver whenever a Kindle connects
 deckle digest schedule --at 05:30   # both, automatically: the paper daily, the watcher from login
 deckle digest schedule --off        # and gone again
-deckle digest next [--fetch]        # tomorrow's paper so far (--fetch checks the feeds first)
+deckle digest next [--fetch]        # next edition so far (--fetch checks the feeds first)
 deckle digest stop [--undo]         # skip the next scheduled paper, once (or restart the presses)
 ```
 
 `schedule` installs two LaunchAgents on macOS (or two Task Scheduler tasks on Windows) that run the
 `deckle` you scheduled from, so schedule from a stable one: `cargo install --path crates/deckle-cli`.
 A Mac asleep at 5:30 builds the paper when it wakes. Logs: `~/Library/Logs/Deckle/`.
+
+## Edit one edition
+
+Open **Daily → Next edition**. The date under the masthead is the next scheduled morning
+on your chosen days, or today without a schedule. **Preview** builds that date using the
+stories available now. **Send today’s paper** always builds today, even when the draft is
+for a later day.
+
+- Select a headline and choose **Make lead story**. If the headline changes or falls out
+  of the feed before press time, Deckle picks the lead as usual. You can also switch back
+  to automatic selection yourself.
+- **Leave out of this issue** removes a story after the usual section limits. Saved reading
+  stays in the queue. **Restore** makes it eligible again.
+- Enter a **News story limit** and choose **Apply**. The news fills in section order, keeping
+  a spot for a chosen news lead. Clear the field and apply to go back to the section limits.
+  Saved reading, weather and puzzles are separate. The length is an estimate in Paperwhite pages.
+- **Reset edition** clears all three choices. To change every issue, use **Sections**.
+
+Open **More headlines** below the front page to edit stories from inside the paper.
+Use **Keep as lead** to hold the current lead even if a newer story arrives.
+Deckle keeps choices by date in `edition-edits.json` beside `digest.toml` or in the extra
+paper’s own state folder. Rebuilding the same date uses the same choices. News matches by
+section and exact headline, saved reading by queue entry. These edits require no network call.
 
 **Save to tomorrow's paper.** Anything you save during the day prints in the next edition as
 *Your Reading*, whole and with its photos; pieces over 4,000 words become their own book that rides
@@ -121,25 +144,22 @@ gray one shows the color photos in gray, as it would have anyway. `photos = "col
 `"gray"` under `[sync]` settles it for every Kindle, for a Colorsoft Deckle doesn't recognize or
 a house without one any more.
 
-### Tomorrow's paper, so far
+### Next edition
 
-The Daily tab is in rooms, listed down its left side, each with a line on what's in it: **Today**
-(tonight's paper), **Editions** (every edition and how far you read), **Reading** (Your Reading and
-From Your Shelf), **Delivery** (where the paper goes) and **The paper** (its settings and Your
-Day). It opens on Today, the **next** edition, not the last one:
+Daily opens on [Next edition](#edit-one-edition). Use the paper’s name to switch papers
+or open its settings. **Sections** sets the order and sources, **Reading** holds saved
+stories, **Editions** shows past issues and **Delivery** sets where they go.
 
 - **The press bar** says when the paper goes to press ("Goes to press at 05:30 · in 14 h 22 m"),
   with the time and the switch for the morning schedule.
-- **Stop the presses** skips the next scheduled paper, once (`deckle digest stop`). The stop is a
+- **Skip the next paper** skips the next scheduled paper, once (`deckle digest stop`). The stop is a
   date in `press.json` next to `digest.toml`: it lapses by itself after that morning, and
   **Restart the presses** (`deckle digest stop --undo`) lifts it before. A Mac asleep through
-  press time still skips it. **Send now** always sends (`deckle digest run --force`).
-- **Tomorrow's paper, so far** is a sketch of the front page: the masthead with the next
-  edition's number and date, the lead with one line saying why it leads, then a tile per saved
-  article and section in page-plan order. Saved articles appear at once. Your feeds' headlines
-  appear once fetched: their RSS only, each feed at most twice an hour, and only while the tab is
-  on screen. Weather, the lottery, the horoscope and On This Day fill in at press time.
-- **The lead rule** is the press's own: local news leads when there is some; otherwise the first
+  press time still skips it. **Send today’s paper** overrides a stop (`deckle digest run --force`).
+- **The front page** shows the date, lead and a selection of headlines. Saved articles appear
+  at once. Deckle checks RSS headlines when you open the tab or bring it to the front, at most
+  twice an hour per feed. Weather, the lottery, the horoscope and On This Day fill in at press time.
+- **Automatic lead selection** gives local news first choice, then the first
   section in your page plan with a story, saved articles included.
 - **The page plan** lists the sections in order with their budgets. Drag a row (or use the
   arrows) to reorder; pick how many stories Your Reading, Local and each feed print. Each edit

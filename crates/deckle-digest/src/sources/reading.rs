@@ -219,6 +219,7 @@ pub fn section(
     let mut long_reads = Vec::new();
     let mut outcomes = Vec::new();
     for (e, g) in entries.iter().zip(got) {
+        let before = articles.len();
         match g {
             Got::Story(a) => {
                 articles.push(a);
@@ -235,6 +236,9 @@ pub fn section(
             }
             Got::Retry(why) => outcomes.push((e.id.clone(), Outcome::Failed(why))),
             Got::Withheld(why) => outcomes.push((e.id.clone(), Outcome::Waiting(why))),
+        }
+        if let Some(article) = articles.get_mut(before) {
+            article.extra.saved_id = Some(e.id.clone());
         }
     }
     let kicker = match articles.len() {
