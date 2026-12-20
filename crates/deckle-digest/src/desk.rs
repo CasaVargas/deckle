@@ -81,7 +81,7 @@ fn related(a: &HashSet<String>, b: &HashSet<String>) -> bool {
     shared >= 3 && shared * 5 >= 3 * a.len().max(b.len())
 }
 
-fn canonical(link: &str) -> Option<String> {
+pub(crate) fn canonical(link: &str) -> Option<String> {
     let mut url = crate::url::Url::parse(link).ok()?;
     if !matches!(url.scheme(), "https" | "http") {
         return None;

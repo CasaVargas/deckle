@@ -354,6 +354,20 @@ export interface Desk {
   following: string[];
 }
 
+export type PressScreen = Screen | "kindle-scribe";
+export interface PressIssue {
+  snapshot: number;
+  id: number;
+  locked: boolean;
+  pages: { label: string; section: string | null }[];
+  checks: {
+    kind: "unavailable" | "empty" | "repeat" | "photo" | "blank" | "sparse" | "spill" | "noContent";
+    page: number;
+    detail: string;
+  }[];
+  notes: string[];
+}
+
 export interface DeskRow {
   section: string;
   source: string;

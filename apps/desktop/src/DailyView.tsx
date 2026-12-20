@@ -9,6 +9,7 @@ import { SMTP_ENV, passwordReason } from "./web/gates";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { setupSavedExport, setupWithRefresh } from "./pressView";
 import { debounce, saveQueue } from "./saveQueue";
+import PressRoom from "./PressRoom";
 import EditorialDesk from "./EditorialDesk";
 import DesignStudio from "./DesignStudio";
 import { isSunday, styleFor } from "./design";
@@ -598,7 +599,7 @@ export default function DailyView({
         {switcher}
         {ROOMS.map((r) => (
           <button key={r.key} disabled={pressBusy} className={room === r.key ? "on" : ""} aria-current={room === r.key ? "page" : undefined} onClick={() => setRoom(r.key)}>
-            {r.key === "today" ? t("edition.next") : r.key === "desk" ? t("desk.title") : r.key === "design" ? t("studio.title") : r.title}
+            {r.key === "today" ? t("edition.next") : r.key === "press" ? t("pressRoom.title") : r.key === "desk" ? t("desk.title") : r.key === "design" ? t("studio.title") : r.title}
           </button>
         ))}
       </nav>
@@ -780,6 +781,11 @@ export default function DailyView({
 
         {room === "delivery" && <DeliveryTab key={paper} draft={draft} change={change} emailBody={emailBody} setupPress={setupPress} pressBusy={pressBusy} mainTitle={isMain ? null : mainTitle} />}
 
+        {room === "press" && (next ?
+          <PressRoom key={JSON.stringify([paper, next.date, next.locked, next.edits])} paper={arg} next={next}
+            initialScreen={draft.remarkable?.enabled ? draft.remarkable.screen : draft.export?.find(e => e.format === "pdf")?.screen ?? "a5"}
+            disabled={planLocked || editing || !!running || pressBusy} edit={() => setRoom("today")} />
+          : <p role="status">{t("proof.loading")}</p>)}
         {room === "desk" && (next ?
           <EditorialDesk key={JSON.stringify([paper, next.date, next.locked])} paper={arg} next={next}
             desk={draft.desk} change={change} saving={saving} disabled={pressBusy || !!running || editing} />

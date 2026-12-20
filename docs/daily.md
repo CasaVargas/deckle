@@ -35,6 +35,41 @@ deckle digest stop [--undo]         # skip the next scheduled paper, once (or re
 `deckle` you scheduled from, so schedule from a stable one: `cargo install --path crates/deckle-cli`.
 A Mac asleep at 5:30 builds the paper when it wakes. Logs: `~/Library/Logs/Deckle/`.
 
+## Press Room
+
+Open **Daily → Press Room**, pick a PDF size and choose **Review PDF**. Deckle
+lays out the next edition with the same renderer it uses for PDF exports. The
+overview shows every page in order, with its printed label and section. A label
+like B1 marks the start of a new part of the paper. The viewer also shows your
+position in the full PDF.
+
+Open a page and use the arrows to turn pages. **Zoom in** lets you scroll through
+the type at a larger size. **Fit page** returns to the whole sheet. When the
+whole page is visible, the left and right arrow keys turn pages. Esc closes it.
+These are images of the PDF pages rendered locally with PDFium. Reflowable
+editions have different page breaks. Use **Next edition → Live preview** for EPUB.
+
+**Publication checks** flag unavailable or empty sections, an issue without
+content, repeated news headlines or links, missing or unreadable photo references,
+blank pages and a front page that runs onto another sheet. A short continuation
+means a section ends with text confined to the top fifth of a new page. Select a
+warning to inspect the page. These checks are advisory. A short page can be
+intentional, and a clean report cannot guarantee that every source is complete.
+Source notes appear separately. Return to **Next edition** to make changes or
+lock an issue.
+
+Changing size reuses the loaded stories and leaves delivery settings alone.
+The options cover A5, iPad, Kindle Scribe and the three reMarkable sizes.
+For photos, a matching enabled reMarkable takes priority, followed by the first
+matching PDF output and then the screen default. The review uses the next issue’s
+edits and editorial rules and skips the optional AI editor. Unlocked deliveries
+can change when sources update. **Review locked PDF** uses the locked stories
+without a new gather.
+
+Deckle keeps one proof in memory. Opening another preview replaces it. Reload
+sources if the review expires. Reviewing sends nothing, leaves saved reading in
+place and does not add a copy to the archive.
+
 ## Editorial desk
 
 Choose a paper in **Daily → Editorial desk**. **Review stories** loads the same

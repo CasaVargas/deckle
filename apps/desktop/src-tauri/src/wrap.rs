@@ -89,6 +89,28 @@ pub fn morgue_open(date: String) -> Result<(), String> {
 // ---- next ---------------------------------------------------------------------------
 
 #[tauri::command]
+pub async fn daily_press(
+    paper: Option<String>,
+    date: String,
+    snapshot: Option<u64>,
+    screen: deckle_digest::pdf::Screen,
+) -> Result<Option<deckle_app::next::press::Issue>, String> {
+    blocking(move || deckle_app::next::press::review(paper, date, snapshot, screen)).await
+}
+
+#[tauri::command]
+pub async fn daily_press_page(
+    paper: Option<String>,
+    date: String,
+    snapshot: u64,
+    id: u64,
+    index: usize,
+    large: bool,
+) -> Result<Option<String>, String> {
+    blocking(move || deckle_app::next::press::page(paper, date, snapshot, id, index, large)).await
+}
+
+#[tauri::command]
 pub async fn daily_proof(
     paper: Option<String>,
     date: String,

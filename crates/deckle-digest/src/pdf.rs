@@ -2462,6 +2462,23 @@ impl<'a> Layout<'a> {
 
 /// The edition `g` as a PDF for `screen`, its photos as `photos` asks.
 pub fn render(g: &Gathered, screen: Screen, photos: Photos) -> Vec<u8> {
+    output(g, screen, photos, false).0
+}
+
+pub mod press;
+
+/// Render once, checking the same pages and anchors used for the PDF bytes.
+pub fn review(g: &Gathered, screen: Screen, photos: Photos) -> (Vec<u8>, press::Review) {
+    let (bytes, review) = output(g, screen, photos, true);
+    (bytes, review.expect("requested a review"))
+}
+
+fn output(
+    g: &Gathered,
+    screen: Screen,
+    photos: Photos,
+    review: bool,
+) -> (Vec<u8>, Option<press::Review>) {
     let page = screen.page();
     let mut t = Type::for_width(page.0);
     use crate::design::Density;
@@ -2480,7 +2497,8 @@ pub fn render(g: &Gathered, screen: Screen, photos: Photos) -> Vec<u8> {
         labels: &labels,
         ranges: &ranges,
     };
-    write(&fonts, &doc, &lay, &furniture)
+    let checks = review.then(|| press::inspect(g, &lay, &doc, &labels, &print));
+    (write(&fonts, &doc, &lay, &furniture), checks)
 }
 
 /// The document with the first fit that keeps the whole front page on page 1, else the first
@@ -3565,7 +3583,7 @@ mod tests {
         assert!(!dots(false));
     }
 
-    fn paper() -> Gathered {
+    pub(super) fn paper() -> Gathered {
         use crate::{Article, Edition, Section};
         let p = |n: usize, w: &str| format!("<p>{}</p>\n", vec![w; n].join(" "));
         let quote = "\u{201c}We have waited forty years for somebody to do something with that yard,\u{201d} she said.";

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Press Room in the Daily.** Review every page of the PDF before delivery.
+  Change the paper size, zoom in and jump to missing photos, repeated stories,
+  unavailable sources or awkward page breaks. Review a locked edition offline.
+
 - **Editorial desk in the Daily.** See how much reading each issue holds, follow
   topics, set a time target and balance sections. Merge copies, group related stories
   and compare headlines or opening text with yesterday’s edition. Each paper has

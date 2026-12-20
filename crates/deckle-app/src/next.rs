@@ -111,11 +111,21 @@ pub fn daily_next(paper: Option<String>) -> Result<NextPaper, String> {
 
 use deckle_digest::{Config, Gathered, newspaper::EarlierStory};
 use std::sync::{Arc, Mutex};
+pub mod press;
+
+#[derive(Clone, Copy, PartialEq)]
+enum Mode {
+    Live,
+    Studio,
+    Desk,
+    Press,
+}
+
 struct Loaded {
+    mode: Mode,
+    pdf: Mutex<Option<Arc<press::Cached>>>,
     id: u64,
     locked: bool,
-    studio: bool,
-    reviewing: bool,
     cfg: Config,
     gathered: Gathered,
     history: Vec<EarlierStory>,
@@ -132,15 +142,38 @@ pub fn daily_proof(
     studio: Option<deckle_digest::design::Design>,
     desk: Option<deckle_digest::desk::Desk>,
 ) -> Result<Option<deckle_digest::render::proof::Proof>, String> {
+    let mode = match (studio.is_some(), desk.is_some()) {
+        (true, true) => return Err("Choose one preview mode".into()),
+        (true, false) => Mode::Studio,
+        (false, true) => Mode::Desk,
+        _ => Mode::Live,
+    };
+    let Some(loaded) = load_proof(paper, date, snapshot, mode)? else {
+        return Ok(None);
+    };
+    let g = prepare(&loaded, studio, desk)?;
+    Ok(Some(deckle_digest::render::proof::prepared(
+        loaded.id,
+        &g,
+        section.as_deref(),
+    )))
+}
+
+fn load_proof(
+    paper: Option<String>,
+    date: String,
+    snapshot: Option<u64>,
+    mode: Mode,
+) -> Result<Option<Arc<Loaded>>, String> {
     static ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     static LOAD: Mutex<()> = Mutex::new(());
     let mut cfg = config_at(&digest_path(), paper.as_deref())?;
     // Only the studio can re-style a gather. Keep every source setting in the cache key.
-    if studio.is_some() {
+    if mode == Mode::Studio {
         cfg.design = None;
         cfg.sunday_design = None;
     }
-    if desk.is_some() {
+    if mode == Mode::Desk {
         cfg.desk = Default::default();
     }
     let day = date.parse().map_err(|_| "Invalid edition date")?;
@@ -148,8 +181,7 @@ pub fn daily_proof(
     let last = || LAST.lock().unwrap_or_else(|e| e.into_inner());
     let loaded = if let Some(id) = snapshot {
         let Some(found) = last().clone().filter(|s| {
-            s.reviewing == desk.is_some()
-                && s.studio == studio.is_some()
+            s.mode == mode
                 && s.locked == locked
                 && s.id == id
                 && s.cfg == cfg
@@ -171,8 +203,8 @@ pub fn daily_proof(
         let fresh = Arc::new(Loaded {
             id,
             locked,
-            studio: studio.is_some(),
-            reviewing: desk.is_some(),
+            mode,
+            pdf: Mutex::new(None),
             cfg: cfg.clone(),
             gathered,
             history,
@@ -180,26 +212,28 @@ pub fn daily_proof(
         *last() = Some(fresh.clone());
         fresh
     };
-    use deckle_digest::render::proof;
-    if loaded.locked {
-        return Ok(Some(proof::prepared(
-            loaded.id,
-            &loaded.gathered,
-            section.as_deref(),
-        )));
-    }
-    let edits = deckle_digest::next::edits::load(&cfg, day)?;
+    Ok(Some(loaded))
+}
+
+fn prepare(
+    loaded: &Loaded,
+    studio: Option<deckle_digest::design::Design>,
+    desk: Option<deckle_digest::desk::Desk>,
+) -> Result<Gathered, String> {
     let mut g = loaded.gathered.clone();
-    if let Some(design) = studio {
-        g.edition.design = design;
+    if !loaded.locked {
+        let edits = deckle_digest::next::edits::load(&loaded.cfg, g.edition.date)?;
+        if let Some(design) = studio {
+            g.edition.design = design;
+        }
+        deckle_digest::render::proof::apply(
+            &mut g,
+            &loaded.history,
+            &edits,
+            desk.as_ref().unwrap_or(&loaded.cfg.desk),
+        );
     }
-    proof::apply(
-        &mut g,
-        &loaded.history,
-        &edits,
-        desk.as_ref().unwrap_or(&cfg.desk),
-    );
-    Ok(Some(proof::prepared(loaded.id, &g, section.as_deref())))
+    Ok(g)
 }
 
 /// Apply a single intent to a fresh local view. A stale browser cannot edit a different issue.
@@ -228,8 +262,7 @@ pub fn daily_edit(
                 .clone()
                 .filter(|s| {
                     !s.locked
-                        && !s.studio
-                        && !s.reviewing
+                        && s.mode == Mode::Live
                         && s.id == snapshot
                         && s.cfg == cfg
                         && s.gathered.edition.date == draft.date

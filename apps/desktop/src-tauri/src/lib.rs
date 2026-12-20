@@ -194,6 +194,8 @@ pub fn run() {
             wrap::shelf_forget,
             wrap::shelf_set,
             wrap::daily_edit,
+            wrap::daily_press,
+            wrap::daily_press_page,
             wrap::daily_proof,
             wrap::daily_next,
             wrap::daily_next_refresh,
