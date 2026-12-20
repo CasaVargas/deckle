@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Development server security.** Updated Vite to 8.3.7 to fix a remote code execution
+  vulnerability when the development server is exposed to the network (CVE-2026-140097).
 - **More room for stories in the Daily.** The front page sets a longer story across the
   page with its reading time. Related news carries an earlier headline from your archive.
   Sunday's paper gives the lead more room, looks back at the week and adds a harder word
