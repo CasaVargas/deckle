@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Files Deckle can rebuild start empty, with a line saying so.** The forecast and frost caches,
+  the watcher's `daemon.json`, KOReader plugin sources, the shelves Deckle made on a reader, the
+  readers seen and the wireless readers list and shelf rules keep a copy of a damaged file and
+  start again; one that can't be read at all is never replaced.
+
+## 0.16.2 — safer settings, library recovery and daily paper retries
+
 - **Security updates in the libraries Deckle uses.** lettre (0.11.26), which sends email to a
   Kindle, fixes five flaws, among them line breaks that could inject mail commands or headers.
   The P-521 code used for SSH keys (0.14.1) no longer can leak a private key.
@@ -56,10 +63,6 @@
   private. KOReader's sync positions and `wireless.json` are kept the same way (`wireless.json`
   always 0600), and the wireless server doesn't start, saying why. A reMarkable host-key pin
   that doesn't read stops the SSH connection instead of trusting whatever key answers.
-- **Files Deckle can rebuild start empty, with a line saying so.** The forecast and frost caches,
-  the watcher's `daemon.json`, KOReader plugin sources, the shelves Deckle made on a reader, the
-  readers seen and the wireless readers list and shelf rules keep a copy of a damaged file and
-  start again; one that can't be read at all is never replaced.
 - **A Kindle plugged in during a build keeps its snapshot.** The app recording a Kindle's
   snapshot and an edition marking the highlights it printed both load, change and save
   `shelf.json`; when both ran at once, the one that saved last wrote over the other's change. They
