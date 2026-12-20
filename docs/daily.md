@@ -273,8 +273,10 @@ the Kindle, come in later increments (`docs/superpowers/specs/2026-10-25-interes
 
 ### The front page and section fronts
 
-The first page is laid out like a paper's front: the lead story, then a two-column table of
-headlines from the sections, then **Inside today** linking to each section. A section with two or
+After the lead, the first front-page story of at least 300 words gets a wide slot with
+its reading time, estimated at 220 words per minute. The EPUB shows its first photo when
+there is one. The remaining headlines sit in two columns in the EPUB, followed by
+**Inside today** with links to each section. A section with two or
 more stories opens with **In this section**, a list of its stories. Every story ends with
 **↩ <Section> · ↩ Front page** links back to the section's front and the paper's front page.
 
@@ -282,6 +284,30 @@ Caveats: the ↩ glyph may not render in every Kindle font (it needs a fallback;
 The look on e-ink hasn't been checked on a device yet (see `docs/devices.md`). And since the
 Kindle records the furthest position you reached, jumping from the front page to a late section
 counts every earlier section as reached in *How far you read* (see below).
+
+### Earlier coverage
+
+Deckle checks the previous seven dates in this paper's [Morgue](#the-morgue). When two
+headlines in the same news section share at least three significant words and most of
+their wording, **Earlier coverage** prints the earlier date and headline under today's
+headline. You can compare the two yourself. A match can be wrong, and a renamed story
+can slip through. Repeated headlines and recurring features are skipped. Only local
+archive files are used, after the optional AI editor has finished.
+
+### The Sunday edition
+
+A paper dated Sunday gets a longer opening on the front page, roughly 180 words instead
+of 110. The longest eligible story among the other front-page headlines and the articles
+in Your Reading gets the wide slot. Your chosen lead stays in place.
+
+**The week in review** prints up to one headline per day from Monday through Saturday,
+favoring each day's lead. Only sections still in the paper count. Missing dates, stories
+you left out and headlines already in Sunday's news are skipped. With no eligible
+headlines the review stays out. If you play the word ladder, look for the six- or
+seven-step **Sunday challenge** on the puzzle page and its answer on Monday.
+
+The date on the paper decides this, including in Preview. Your delivery schedule stays
+the same.
 
 ### Other places
 

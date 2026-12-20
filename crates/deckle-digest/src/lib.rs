@@ -26,6 +26,7 @@ pub mod longread;
 pub mod mail;
 pub mod masthead;
 pub mod moon;
+pub mod newspaper;
 pub mod next;
 pub mod papers;
 pub mod paths;
@@ -128,6 +129,8 @@ pub struct Extra {
     /// Local editorial metadata. It never goes into an exported bundle.
     pub saved_id: Option<String>,
     pub chosen_lead: bool,
+    /// A dated news headline from the archive, separate from the outlet and byline.
+    pub earlier: Option<Box<str>>,
     /// One per photo, in [`Article::photos`] order (or empty: none known).
     pub photos: Vec<PhotoExtra>,
     pub byline: Option<String>,
@@ -371,6 +374,7 @@ pub struct Gathered {
 /// What a caller knows that the config doesn't.
 #[derive(Clone, Debug, Default)]
 pub struct GatherOptions {
+    pub history: Vec<newspaper::EarlierStory>,
     /// The Kindle's own progress fraction may print as "about N%" on From Your Shelf (set from
     /// `deckle_shelf::KINDLE_FRACTION_OK`, which this crate can't see).
     pub shelf_fraction_ok: bool,
@@ -761,16 +765,6 @@ pub fn gather_with_editor(
             ));
         }
     }
-    // What Deckle noticed, as the last pages, each its own section so a tap can be told apart
-    // (interests design §7, §15); never news, never in the editor's prompt.
-    if cfg.learning.enabled && cfg.learning.nudges {
-        for n in opts.nudges.iter().take(sources::nudges::MAX) {
-            // the nudge page links to its confirmation page, the next file
-            let ok_href = format!("s{}.xhtml", edition.sections.len() + 2);
-            edition.sections.push(sources::nudges::section(n, &ok_href));
-            edition.sections.push(sources::nudges::confirmation(n));
-        }
-    }
     edition.drop_template_photos();
     let mut gathered = Gathered {
         edition,
@@ -789,6 +783,18 @@ pub fn gather_with_editor(
         &cfg.interests,
         &opts.naming,
     );
+    newspaper::compose(&mut gathered.edition, &opts.history, &edits);
+    // What Deckle noticed, as the last pages, each its own section so a tap can be told apart
+    // (interests design §7, §15); never news, never in the editor's prompt.
+    if cfg.learning.enabled && cfg.learning.nudges {
+        let edition = &mut gathered.edition;
+        for n in opts.nudges.iter().take(sources::nudges::MAX) {
+            // the nudge page links to its confirmation page, the next file
+            let ok_href = format!("s{}.xhtml", edition.sections.len() + 2);
+            edition.sections.push(sources::nudges::section(n, &ok_href));
+            edition.sections.push(sources::nudges::confirmation(n));
+        }
+    }
     gathered
 }
 

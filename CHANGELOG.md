@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **More room for stories in the Daily.** The front page sets a longer story across the
+  page with its reading time. Related news carries an earlier headline from your archive.
+  Sunday's paper gives the lead more room, looks back at the week and adds a harder word
+  ladder when ladders are on.
 - **Edit one edition of the Daily.** The new front page lets you choose the lead, leave out a
   story or limit the news for one issue. The page estimate updates as you go. Preview builds
   the date on the page, including when your paper only prints on certain days.

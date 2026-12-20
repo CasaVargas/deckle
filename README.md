@@ -70,6 +70,10 @@ finish. Deckle sets one each morning:
 - **Edit just the next edition.** Pick a headline for the lead, leave a story out or set a
   news limit. The page estimate changes with your choices. Saved articles you leave out wait
   for the next paper. [How it works](docs/daily.md#edit-one-edition).
+- **Follow a story.** A related headline from the past week appears under today's news,
+  with its date. Deckle checks the papers you kept on this computer.
+- **[The Sunday edition](docs/daily.md#the-sunday-edition).** A longer opening, a featured
+  read, a look back at the week and a harder word ladder if you play.
 - **Whole stories, with photos.** Each story is pulled in full, the way Reader View does it, with
   photos turned grayscale for e-ink, or kept in color for a Colorsoft. Nothing opens a browser. A paywalled story runs as a brief.
 - **Your town and what you follow.** Weather, local news for your town and any other place, each

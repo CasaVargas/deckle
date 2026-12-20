@@ -13,7 +13,7 @@ pub type Files = Vec<(String, Vec<u8>)>;
 pub(crate) const STYLE: &str = r#"body { font-family: serif; margin: 0 4%; }
 h1, h2, h3 { font-family: serif; }
 .masthead { text-align: center; border-bottom: 3px double black; margin-bottom: 0.6em; }
-.ears { font-size: 0.75em; text-transform: uppercase; letter-spacing: 0.1em; margin: 0; }
+.issue { font-size: 0.75em; text-transform: uppercase; letter-spacing: 0.1em; margin: 0; }
 .paper { font-size: 2.4em; margin: 0.2em 0 0.1em 0; }
 .dateline { font-style: italic; margin: 0 0 0.4em 0; }
 .weather { text-align: center; font-weight: bold; border-bottom: 1px solid black; padding-bottom: 0.4em; }
@@ -59,11 +59,19 @@ blockquote { margin: 0.6em 1.2em; font-style: italic; }
 .shelf-book { font-weight: bold; margin-bottom: 0.2em; }
 .source { font-size: 0.8em; font-style: italic; margin-top: 0.8em; }
 .note { font-style: italic; }
+.earlier { border-left: 2px solid black; padding-left: 0.7em; font-style: italic; margin: 0.5em 0 0.8em; }
+.feature { border-top: 3px double black; margin-top: 1em; padding-top: 0.45em; }
+.feature h2 { border: none; margin: 0.15em 0; font-size: 1.35em; }
+.feature .label { font-weight: bold; letter-spacing: 0.08em; }
+.feature img { display: block; max-width: 100%; max-height: 15em; margin: 0.5em auto; }
 table.cols { width: 100%; border-collapse: collapse; margin: 0.6em 0; }
 table.cols td { width: 50%; vertical-align: top; padding: 0.4em 0.5em; border-top: 1px solid black; }
 table.cols .label { font-variant: small-caps; text-transform: none; letter-spacing: 0.06em; margin: 0 0 0.1em 0; }
 h2.lead { font-size: 1.6em; margin: 0.6em 0 0.1em 0; }
-h2.lead a { text-decoration: none; color: black; }
+h2.lead a, .feature h2 a, table.cols a { text-decoration: none; color: inherit; }
+table.cols a { font-weight: bold; }
+.feature h2, .feature .label { page-break-after: avoid; }
+.jump a, ul.index a { color: inherit; }
 ul.index { list-style-type: none; padding-left: 0; }
 ul.index li { border-bottom: 1px solid black; padding: 0.3em 0; }
 table.grid { border-collapse: collapse; margin: 0.6em auto; }
@@ -103,7 +111,7 @@ p.refer { font-style: italic; margin: 1em 0 0.5em 0; }
 /// clue numbers stay small inside their squares), heads 1.1×, heavier rules, and the strip as
 /// a list. A Kindle sets the size itself (Aa); this makes the paper read well when it's big.
 pub(crate) const LARGE_STYLE: &str = r#"
-.ears, .kicker, .meta, .link, .lo, .credit, .label, .small, .caption, .source, .skybox, .folio,
+.issue, .kicker, .meta, .link, .lo, .credit, .label, .small, .caption, .source, .skybox, .folio,
 p.back, p.in-section, table.strip td, table.grid.small td { font-size: 1em; }
 .paper { font-size: 2.64em; }
 .section-head { font-size: 1.54em; border-top-width: 4px; border-bottom-width: 2px; }
@@ -198,6 +206,12 @@ fn with_pull(body: &str, pull: Option<&crate::print::Pull>) -> String {
     }
 }
 
+fn earlier(body: &mut String, article: &crate::Article) {
+    if let Some(line) = &article.extra.earlier {
+        body.push_str(&format!("<p class=\"earlier\">{}</p>\n", esc(line)));
+    }
+}
+
 fn front_page(
     g: &Gathered,
     plan: &FrontPlan,
@@ -206,6 +220,7 @@ fn front_page(
 ) -> Vec<u8> {
     let e = &g.edition;
     let mut ears = format!("No. {}", e.number());
+    let sunday = crate::newspaper::sunday(e.date);
     if !e.place.is_empty() {
         ears.push_str(&format!(" · {}", e.place));
     }
@@ -233,9 +248,10 @@ fn front_page(
         ));
     }
     body.push_str(&format!(
-        "<div class=\"masthead\"><p class=\"ears\">{}</p><h1 class=\"paper\">{}</h1>\
+        "<div class=\"masthead\"><p class=\"issue\"><span class=\"ears\">{}</span>{}</p><h1 class=\"paper\">{}</h1>\
          <p class=\"dateline\">{}</p></div>\n",
         esc(&ears),
+        if sunday { " · Sunday edition" } else { "" },
         esc(&e.paper),
         esc(&long_date(e.date))
     ));
@@ -281,6 +297,7 @@ fn front_page(
             meta_of(s, a)
         ));
         let art = &e.sections[s].articles[a];
+        earlier(&mut body, art);
         match &print.jump {
             Some(j) if (j.section, j.article) == (s, a) => {
                 body.push_str(&with_photos(&j.opening, s, a, art.photos.len()));
@@ -304,9 +321,46 @@ fn front_page(
             }
         }
     }
-    if !plan.tiles.is_empty() {
+    let mut tiles = plan.tiles.as_slice();
+    if let Some(minutes) = plan.feature_minutes {
+        let (s, a) = tiles[0];
+        tiles = &tiles[1..];
+        let section = &e.sections[s];
+        let article = &section.articles[a];
+        let label = if sunday { "Sunday reading" } else { "In depth" };
+        body.push_str(&format!(
+            "<div class=\"feature\"><p class=\"label\">{label} · {} · {minutes} min read</p>\n\
+             <h2 id=\"t{s}-{a}\">{}</h2>\n",
+            esc(&section.title),
+            link(s, a)
+        ));
+        if !article.photos.is_empty() {
+            let alt = article
+                .extra
+                .photos
+                .first()
+                .and_then(|p| p.alt.as_deref())
+                .unwrap_or("");
+            body.push_str(&format!(
+                "<img src=\"{}\" alt=\"{}\"/>\n",
+                photo_file(s, a, 0),
+                esc(alt)
+            ));
+        }
+        if let Some(deck) = &article.teaser {
+            body.push_str(&format!(
+                "<p>{}</p>\n",
+                esc(&crate::print::shorten(deck, 180))
+            ));
+        }
+        if let Some(source) = &article.meta {
+            body.push_str(&format!("<p class=\"meta\">{}</p>\n", esc(source)));
+        }
+        body.push_str("</div>\n");
+    }
+    if !tiles.is_empty() {
         body.push_str("<table class=\"cols\">\n");
-        for row in plan.tiles.chunks(2) {
+        for row in tiles.chunks(2) {
             body.push_str("<tr>");
             for &(s, a) in row {
                 body.push_str(&format!(
@@ -429,6 +483,7 @@ fn section_page(
         if let Some(m) = &a.meta {
             body.push_str(&format!("<p class=\"meta\">{}</p>\n", esc(m)));
         }
+        earlier(&mut body, a);
         let mut story = with_pull(
             jump.map_or(a.body.as_str(), |x| x.rest.as_str()),
             print.pulls.get(&(i, j)),

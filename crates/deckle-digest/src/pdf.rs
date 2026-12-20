@@ -690,7 +690,12 @@ fn document(g: &Gathered, t: Type, photos: Photos, print: &PrintPlan, fit: Fit) 
                     a.body.clone()
                 }
             };
-            if let Some(m) = &a.meta {
+            for m in a
+                .meta
+                .as_deref()
+                .into_iter()
+                .chain(a.extra.earlier.as_deref())
+            {
                 let mut p = Para::new(vec![d.run(Face::Italic, t.meta(), m)]);
                 p.keep = true;
                 p.after = t.body * 0.4;
@@ -833,7 +838,15 @@ fn front_page(d: &mut Doc, g: &Gathered, print: &PrintPlan, ids: &Anchors, fit: 
                 ..Field::default()
             },
             Field {
-                runs: vec![d.run(Face::Italic, t.meta(), "Final edition")],
+                runs: vec![d.run(
+                    Face::Italic,
+                    t.meta(),
+                    if crate::newspaper::sunday(e.date) {
+                        "Sunday edition"
+                    } else {
+                        "Final edition"
+                    },
+                )],
                 align: Align::Center,
                 ..Field::default()
             },
@@ -880,7 +893,12 @@ fn front_page(d: &mut Doc, g: &Gathered, print: &PrintPlan, ids: &Anchors, fit: 
         h.link = Some(story);
         h.keep = true;
         d.para(h);
-        if let Some(m) = &art.meta {
+        for m in art
+            .meta
+            .as_deref()
+            .into_iter()
+            .chain(art.extra.earlier.as_deref())
+        {
             let mut p = Para::new(vec![d.run(Face::Italic, t.meta(), m)]);
             p.after = t.body * 0.3;
             d.para(p);
@@ -946,17 +964,26 @@ fn front_page(d: &mut Doc, g: &Gathered, print: &PrintPlan, ids: &Anchors, fit: 
         d.blocks.push(Block::Space(t.body * 0.6));
         d.blocks.push(Block::Rule { thick: 0.4 });
         d.blocks.push(Block::Space(t.body * 0.3));
-        for &(s, a) in &plan.tiles {
+        for (index, &(s, a)) in plan.tiles.iter().enumerate() {
+            let minutes = plan.feature_minutes.filter(|_| index == 0);
+            let mut label = format!("  {}", e.sections[s].title);
+            if let Some(n) = minutes {
+                label.push_str(&format!(" · {n} min read"));
+            }
             let story = ids.story[s][a];
             d.blocks.push(Block::Fields {
                 fields: vec![Field {
                     runs: vec![
-                        d.run(Face::Bold, t.body, &e.sections[s].articles[a].title),
                         d.run(
-                            Face::Italic,
-                            t.meta(),
-                            &format!("  {}", e.sections[s].title),
+                            Face::Bold,
+                            if minutes.is_some() {
+                                t.headline()
+                            } else {
+                                t.body
+                            },
+                            &e.sections[s].articles[a].title,
                         ),
+                        d.run(Face::Italic, t.meta(), &label),
                     ],
                     tail: Some(Tail::label(story, Face::Italic, t.meta())),
                     link: Some(story),
@@ -965,6 +992,19 @@ fn front_page(d: &mut Doc, g: &Gathered, print: &PrintPlan, ids: &Anchors, fit: 
                 divided: false,
                 after: t.body * 0.35,
             });
+            if minutes.is_some() {
+                if let Some(deck) = &e.sections[s].articles[a].teaser {
+                    let mut p = Para::new(vec![d.run(
+                        Face::Regular,
+                        t.body,
+                        &crate::print::shorten(deck, 150),
+                    )]);
+                    p.after = t.body * 0.5;
+                    d.para(p);
+                }
+                d.blocks.push(Block::Rule { thick: 0.6 });
+                d.blocks.push(Block::Space(t.body * 0.4));
+            }
         }
     }
     // Inside today: every section, its page, and how much is in it.

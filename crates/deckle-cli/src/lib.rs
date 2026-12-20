@@ -5765,9 +5765,40 @@ fn shelf_on(cfg: &deckle_digest::Config, id: &str) -> bool {
     cfg.sections.contains(&deckle_digest::SectionKind::Shelf) && cfg.sync.for_device(id).shelf
 }
 
-/// What `gather` can't know: whether `deckle-shelf` trusts the Kindle's own progress fraction.
-fn gather_options() -> deckle_digest::GatherOptions {
+/// Supply the shelf capability and only news headlines from this paper's previous seven dates.
+fn gather_options(
+    cfg: &deckle_digest::Config,
+    date: deckle_digest::chrono::NaiveDate,
+) -> deckle_digest::GatherOptions {
+    use deckle_digest::{chrono::Days, newspaper::EarlierStory, print::is_news};
+    let archive = deckle_morgue::Morgue::from_config(cfg);
+    let mut history = Vec::new();
+    for days in 1..=7 {
+        let Some(day) = date.checked_sub_days(Days::new(days)) else {
+            continue;
+        };
+        let Some(issue) = archive
+            .sidecar(day)
+            .filter(|i| i.date == day && i.paper == cfg.title)
+        else {
+            continue;
+        };
+        for section in issue.sections.into_iter().filter(|s| is_news(&s.key)) {
+            for story in section.stories {
+                history.push(EarlierStory {
+                    date: day,
+                    section: section.key.clone(),
+                    lead: issue
+                        .lead
+                        .as_ref()
+                        .is_some_and(|l| l.section == section.title && l.title == story.title),
+                    title: story.title,
+                });
+            }
+        }
+    }
     deckle_digest::GatherOptions {
+        history,
         shelf_fraction_ok: deckle_shelf::KINDLE_FRACTION_OK,
         naming: Vec::new(),
         nudges: Vec::new(),
@@ -5780,7 +5811,7 @@ fn gather_options_for(
     cfg: &deckle_digest::Config,
     date: deckle_digest::chrono::NaiveDate,
 ) -> deckle_digest::GatherOptions {
-    let mut opts = gather_options();
+    let mut opts = gather_options(cfg, date);
     // A damaged interests.json leaves the naming and the nudges out of this edition, said once.
     let learning = || {
         deckle_readership::Learning::load(&deckle_readership::Learning::path_for(cfg))
@@ -6958,6 +6989,50 @@ mod tests {
     use super::*;
     use deckle_core::pipeline::XRayMode;
     use deckle_digest::reading::Outcome;
+
+    #[test]
+    fn earlier_coverage_only_loads_this_papers_recent_news() {
+        use deckle_digest::chrono::{Days, NaiveDate};
+        let root = tempfile::tempdir().unwrap();
+        let mut cfg = deckle_digest::Config::parse(deckle_digest::config::STARTER).unwrap();
+        cfg.morgue.folder = root.path().display().to_string();
+        let archive = deckle_morgue::Morgue::from_config(&cfg);
+        let sunday: NaiveDate = "2027-01-03".parse().unwrap();
+        for age in 0..=8 {
+            let day = sunday - Days::new(age);
+            let json = archive.paths(day).1;
+            std::fs::create_dir_all(json.parent().unwrap()).unwrap();
+            let issue = serde_json::json!({
+                "date": if age == 4 { sunday } else { day },
+                "paper": if age == 2 { "Another paper" } else { &cfg.title },
+                "number": 1, "place": "", "stem": "fixture",
+                "files": {"epub":"fixture.epub"},
+                "lead":{"section":"Local","title":"The bridge opens"},
+                "sections":[
+                    {"key":"local","title":"Local","stories":[{"title":"The bridge opens","text":"Body"}]},
+                    {"key":"reading","title":"Reading","stories":[{"title":"Saved story","text":"Body"}]}
+                ]
+            });
+            std::fs::write(
+                json,
+                if age == 3 {
+                    "bad".into()
+                } else {
+                    issue.to_string()
+                },
+            )
+            .unwrap();
+        }
+        let history = gather_options(&cfg, sunday).history;
+        assert!(history.iter().all(|h| h.lead && h.section == "local"));
+        assert_eq!(
+            history
+                .iter()
+                .map(|h| (sunday - h.date).num_days())
+                .collect::<Vec<_>>(),
+            [1, 5, 6, 7]
+        );
+    }
 
     #[test]
     fn watcher_errors_carry_their_own_label_once() {

@@ -143,6 +143,29 @@ fn imports_two_with_one_kfx() {
 }
 
 #[test]
+fn sunday_labels_and_feature_never_become_place_teaser_or_lead_text() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("cache");
+    std::fs::create_dir_all(&dir).unwrap();
+    let date = d("2026-12-20");
+    let mut g = gathered(date);
+    let stories = &mut g.edition.sections[0].articles;
+    stories[0].extra.earlier = Some("Earlier coverage · Mill for sale".into());
+    stories[1].body = format!("<p>{}</p>", "Midway ".repeat(320));
+    deckle_digest::write_edition(&g, &dir.join(format!("deckle-daily-{date}.epub"))).unwrap();
+    let archive = Morgue {
+        root: tmp.path().join("Morgue"),
+        keep_days: 0,
+    };
+    import_cache(&archive, &dir);
+    let sidecar = archive.sidecar(date).unwrap();
+    assert_eq!(sidecar.place, "Linden Falls, NC");
+    let opening = "The old mill & brewery changed hands.";
+    assert_eq!(sidecar.lead.unwrap().teaser.as_deref(), Some(opening));
+    assert_eq!(sidecar.sections[0].stories[0].text, opening);
+}
+
+#[test]
 fn a_jumped_lead_is_stitched_back_together() {
     // print layout §2.2: a long lead prints its opening on the front page and jumps inside
     let tmp = tempfile::tempdir().unwrap();

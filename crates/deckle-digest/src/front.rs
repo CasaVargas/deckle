@@ -78,6 +78,8 @@ pub fn candidates(g: &Gathered) -> Vec<Candidate> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FrontPlan {
     pub lead: Option<(usize, usize)>,
+    /// Reading time when the first tile is a wide feature.
+    pub feature_minutes: Option<usize>,
     pub tiles: Vec<(usize, usize)>,
 }
 
@@ -131,12 +133,41 @@ pub fn news_headlines(g: &Gathered, max: usize) -> Vec<(usize, usize)> {
 /// The lead by [`lead`], then the [`news_headlines`], minus the lead.
 pub fn front_plan(g: &Gathered) -> FrontPlan {
     let lead = crate::cover::lead_of(g);
-    let tiles = news_headlines(g, TILES + 1)
+    let mut tiles: Vec<_> = news_headlines(g, TILES + 1)
         .into_iter()
         .filter(|&t| Some(t) != lead)
         .take(TILES)
         .collect();
-    FrontPlan { lead, tiles }
+    let sunday = crate::newspaper::sunday(g.edition.date);
+    let mut choices = tiles.clone();
+    if sunday && let Some(s) = g.reading {
+        choices.extend(
+            (0..g.edition.sections[s].articles.len())
+                .map(|a| (s, a))
+                .filter(|&id| Some(id) != lead),
+        );
+    }
+    // Weekdays keep editorial order. On Sunday give the longest piece room.
+    let mut eligible = choices.into_iter().filter_map(|(s, a)| {
+        let words = crate::print::words(&g.edition.sections[s].articles[a].body);
+        (words >= 300).then_some(((s, a), words))
+    });
+    let feature = if sunday {
+        eligible.max_by_key(|(_, words)| *words)
+    } else {
+        eligible.next()
+    };
+    let feature_minutes = feature.map(|(id, words)| {
+        tiles.retain(|&t| t != id);
+        tiles.insert(0, id);
+        tiles.truncate(TILES);
+        words.div_ceil(220)
+    });
+    FrontPlan {
+        lead,
+        tiles,
+        feature_minutes,
+    }
 }
 
 #[cfg(test)]
