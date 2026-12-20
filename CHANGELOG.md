@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.17.0 — write, design and proof your own newspaper
+
 - **Photo Desk in the Daily.** Add up to three photos to an article or letter,
   choose crops and print widths, and check credits, descriptions and image
   resolution in Press Room.
