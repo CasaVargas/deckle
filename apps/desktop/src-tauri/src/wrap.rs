@@ -89,6 +89,50 @@ pub fn morgue_open(date: String) -> Result<(), String> {
 // ---- next ---------------------------------------------------------------------------
 
 #[tauri::command]
+pub async fn daily_press(
+    paper: Option<String>,
+    date: String,
+    snapshot: Option<u64>,
+    screen: deckle_digest::pdf::Screen,
+) -> Result<Option<deckle_app::next::press::Issue>, String> {
+    blocking(move || deckle_app::next::press::review(paper, date, snapshot, screen)).await
+}
+
+#[tauri::command]
+pub async fn daily_press_page(
+    paper: Option<String>,
+    date: String,
+    snapshot: u64,
+    id: u64,
+    index: usize,
+    large: bool,
+) -> Result<Option<String>, String> {
+    blocking(move || deckle_app::next::press::page(paper, date, snapshot, id, index, large)).await
+}
+
+#[tauri::command]
+pub async fn daily_proof(
+    paper: Option<String>,
+    date: String,
+    snapshot: Option<u64>,
+    section: Option<String>,
+    studio: Option<deckle_digest::design::Design>,
+    desk: Option<deckle_digest::desk::Desk>,
+) -> Result<Option<deckle_digest::render::proof::Proof>, String> {
+    blocking(move || deckle_app::next::daily_proof(paper, date, snapshot, section, studio, desk))
+        .await
+}
+
+#[tauri::command]
+pub async fn daily_edit(
+    paper: Option<String>,
+    date: String,
+    change: deckle_digest::next::edits::Change,
+) -> Result<NextPaper, String> {
+    blocking(move || deckle_app::next::daily_edit(paper, date, change)).await
+}
+
+#[tauri::command]
 pub fn daily_next(paper: Option<String>) -> Result<NextPaper, String> {
     deckle_app::next::daily_next(paper)
 }
@@ -590,9 +634,14 @@ pub fn edition_preview(paper: Option<String>) -> Option<Preview> {
 }
 
 #[tauri::command]
-pub fn daily_run(app: AppHandle, send: bool, paper: Option<String>) -> Result<(), String> {
+pub fn daily_run(
+    app: AppHandle,
+    send: bool,
+    paper: Option<String>,
+    date: Option<deckle_digest::chrono::NaiveDate>,
+) -> Result<(), String> {
     let exe = current_exe()?;
-    deckle_app::daily::daily_run(Arc::new(TauriEvents(app)), exe, send, paper)
+    deckle_app::daily::daily_run(Arc::new(TauriEvents(app)), exe, send, paper, date)
 }
 
 #[tauri::command]

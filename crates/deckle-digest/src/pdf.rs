@@ -690,7 +690,13 @@ fn document(g: &Gathered, t: Type, photos: Photos, print: &PrintPlan, fit: Fit) 
                     a.body.clone()
                 }
             };
-            if let Some(m) = &a.meta {
+            for m in a
+                .meta
+                .as_deref()
+                .into_iter()
+                .chain(a.extra.earlier.as_deref())
+                .chain(a.extra.desk_lines().iter().map(String::as_str))
+            {
                 let mut p = Para::new(vec![d.run(Face::Italic, t.meta(), m)]);
                 p.keep = true;
                 p.after = t.body * 0.4;
@@ -833,7 +839,15 @@ fn front_page(d: &mut Doc, g: &Gathered, print: &PrintPlan, ids: &Anchors, fit: 
                 ..Field::default()
             },
             Field {
-                runs: vec![d.run(Face::Italic, t.meta(), "Final edition")],
+                runs: vec![d.run(
+                    Face::Italic,
+                    t.meta(),
+                    if crate::newspaper::sunday(e.date) {
+                        "Sunday edition"
+                    } else {
+                        "Final edition"
+                    },
+                )],
                 align: Align::Center,
                 ..Field::default()
             },
@@ -880,7 +894,13 @@ fn front_page(d: &mut Doc, g: &Gathered, print: &PrintPlan, ids: &Anchors, fit: 
         h.link = Some(story);
         h.keep = true;
         d.para(h);
-        if let Some(m) = &art.meta {
+        for m in art
+            .meta
+            .as_deref()
+            .into_iter()
+            .chain(art.extra.earlier.as_deref())
+            .chain(art.extra.desk_lines().iter().map(String::as_str))
+        {
             let mut p = Para::new(vec![d.run(Face::Italic, t.meta(), m)]);
             p.after = t.body * 0.3;
             d.para(p);
@@ -946,17 +966,28 @@ fn front_page(d: &mut Doc, g: &Gathered, print: &PrintPlan, ids: &Anchors, fit: 
         d.blocks.push(Block::Space(t.body * 0.6));
         d.blocks.push(Block::Rule { thick: 0.4 });
         d.blocks.push(Block::Space(t.body * 0.3));
-        for &(s, a) in &plan.tiles {
+        for (index, &(s, a)) in plan.tiles.iter().enumerate() {
+            use crate::next::layout::Size;
+            let art = &e.sections[s].articles[a];
+            let minutes = plan.minutes(index, art);
+            let mut label = format!("  {}", e.sections[s].title);
+            if let Some(n) = minutes {
+                label.push_str(&format!(" · {n} min read"));
+            }
             let story = ids.story[s][a];
             d.blocks.push(Block::Fields {
                 fields: vec![Field {
                     runs: vec![
-                        d.run(Face::Bold, t.body, &e.sections[s].articles[a].title),
                         d.run(
-                            Face::Italic,
-                            t.meta(),
-                            &format!("  {}", e.sections[s].title),
+                            Face::Bold,
+                            if minutes.is_some() {
+                                t.headline()
+                            } else {
+                                t.body
+                            },
+                            &e.sections[s].articles[a].title,
                         ),
+                        d.run(Face::Italic, t.meta(), &label),
                     ],
                     tail: Some(Tail::label(story, Face::Italic, t.meta())),
                     link: Some(story),
@@ -965,6 +996,26 @@ fn front_page(d: &mut Doc, g: &Gathered, print: &PrintPlan, ids: &Anchors, fit: 
                 divided: false,
                 after: t.body * 0.35,
             });
+            if (minutes.is_some() || matches!(art.extra.size, Size::Brief | Size::Standard))
+                && let Some(deck) = &art.teaser
+            {
+                let length = match art.extra.size {
+                    Size::Brief => 80,
+                    Size::Standard => 180,
+                    _ => 150,
+                };
+                let mut p = Para::new(vec![d.run(
+                    Face::Regular,
+                    t.body,
+                    &crate::print::shorten(deck, length),
+                )]);
+                p.after = t.body * 0.5;
+                d.para(p);
+            }
+            if minutes.is_some() {
+                d.blocks.push(Block::Rule { thick: 0.6 });
+                d.blocks.push(Block::Space(t.body * 0.4));
+            }
         }
     }
     // Inside today: every section, its page, and how much is in it.
@@ -2411,8 +2462,31 @@ impl<'a> Layout<'a> {
 
 /// The edition `g` as a PDF for `screen`, its photos as `photos` asks.
 pub fn render(g: &Gathered, screen: Screen, photos: Photos) -> Vec<u8> {
+    output(g, screen, photos, false).0
+}
+
+pub mod press;
+
+/// Render once, checking the same pages and anchors used for the PDF bytes.
+pub fn review(g: &Gathered, screen: Screen, photos: Photos) -> (Vec<u8>, press::Review) {
+    let (bytes, review) = output(g, screen, photos, true);
+    (bytes, review.expect("requested a review"))
+}
+
+fn output(
+    g: &Gathered,
+    screen: Screen,
+    photos: Photos,
+    review: bool,
+) -> (Vec<u8>, Option<press::Review>) {
     let page = screen.page();
-    let t = Type::for_width(page.0);
+    let mut t = Type::for_width(page.0);
+    use crate::design::Density;
+    t.body *= match g.edition.design.density {
+        Density::Compact if !g.edition.large_print => 0.93,
+        Density::Airy => 1.1,
+        _ => 1.0,
+    };
     let fonts = Fonts::new(g.edition.masthead);
     let print = crate::print::print_plan(g, &crate::front::front_plan(g));
     let doc = fitted(&fonts, g, t, photos, &print, page);
@@ -2423,7 +2497,8 @@ pub fn render(g: &Gathered, screen: Screen, photos: Photos) -> Vec<u8> {
         labels: &labels,
         ranges: &ranges,
     };
-    write(&fonts, &doc, &lay, &furniture)
+    let checks = review.then(|| press::inspect(g, &lay, &doc, &labels, &print));
+    (write(&fonts, &doc, &lay, &furniture), checks)
 }
 
 /// The document with the first fit that keeps the whole front page on page 1, else the first
@@ -3508,7 +3583,7 @@ mod tests {
         assert!(!dots(false));
     }
 
-    fn paper() -> Gathered {
+    pub(super) fn paper() -> Gathered {
         use crate::{Article, Edition, Section};
         let p = |n: usize, w: &str| format!("<p>{}</p>\n", vec![w; n].join(" "));
         let quote = "\u{201c}We have waited forty years for somebody to do something with that yard,\u{201d} she said.";
@@ -3543,6 +3618,7 @@ mod tests {
                 date: chrono::NaiveDate::from_ymd_opt(2026, 10, 26).unwrap(),
                 place: "Aberdale".into(),
                 weather_line: None,
+                design: Default::default(),
                 masthead: Masthead::default(),
                 sections: vec![
                     section(

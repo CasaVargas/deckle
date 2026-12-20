@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+- **Press Room in the Daily.** Review every page of the PDF before delivery.
+  Change the paper size, zoom in and jump to missing photos, repeated stories,
+  unavailable sources or awkward page breaks. Review a locked edition offline.
+
+- **Editorial desk in the Daily.** See how much reading each issue holds, follow
+  topics, set a time target and balance sections. Merge copies, group related stories
+  and compare headlines or opening text with yesterday’s edition. Each paper has
+  its own rules.
+
+- **Design studio in the Daily.** Choose from five newspaper designs, then change the
+  masthead, type, spacing, headline columns, dividers and story photos. Try the sample
+  or open a live preview. Each paper can have a separate Sunday design.
+
+- **Lay out and lock the Daily.** Drag front-page stories into order, rewrite headlines,
+  choose story sizes and a lead photo, and rearrange sections. Undo a change or save a
+  layout for another day. Lock the issue to deliver the stories you previewed, even if
+  the feeds change before morning.
+
+- **Live preview in the Daily.** Read the next edition as you edit it. Follow a headline
+  to its story, turn pages or switch reader sizes. Changes use the stories already loaded.
+  The old Preview button is now **Build preview file**.
+- **Development server security.** Updated Vite to 8.3.7 to fix a remote code execution
+  vulnerability when the development server is exposed to the network (CVE-2026-140097).
+- **More room for stories in the Daily.** The front page sets a longer story across the
+  page with its reading time. Related news carries an earlier headline from your archive.
+  Sunday's paper gives the lead more room, looks back at the week and adds a harder word
+  ladder when ladders are on.
+- **Edit one edition of the Daily.** The new front page lets you choose the lead, leave out a
+  story or limit the news for one issue. The page estimate updates as you go. Preview builds
+  the date on the page, including when your paper only prints on certain days.
 - **Files Deckle can rebuild start empty, with a line saying so.** The forecast and frost caches,
   the watcher's `daemon.json`, KOReader plugin sources, the shelves Deckle made on a reader, the
   readers seen and the wireless readers list and shelf rules keep a copy of a damaged file and
