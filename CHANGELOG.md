@@ -46,6 +46,10 @@
 - **Edit one edition of the Daily.** The new front page lets you choose the lead, leave out a
   story or limit the news for one issue. The page estimate updates as you go. Preview builds
   the date on the page, including when your paper only prints on certain days.
+- **Files Deckle can rebuild start empty, with a line saying so.** The forecast and frost caches,
+  the watcher's `daemon.json`, KOReader plugin sources, the shelves Deckle made on a reader, the
+  readers seen and the wireless readers list and shelf rules keep a copy of a damaged file and
+  start again; one that can't be read at all is never replaced.
 
 ## 0.16.2 — safer settings, library recovery and daily paper retries
 

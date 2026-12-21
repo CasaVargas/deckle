@@ -63,4 +63,6 @@ devices, highlights, readership, interests, puzzles, the bookmarklet token, the 
 pin, wireless and sync files) the part of Deckle that needs the file stops and says which file and
 where the copy is; nothing is saved over it until you fix the file or remove it. For a file that
 holds a key or a password, the message gives only the line and column, never what is written there.
-A file that can't be read at all (permissions) is never replaced.
+Files Deckle can rebuild (caches, the watcher's schedule state, the list of shelves it made on a
+reader, the wireless readers list) start empty instead, with one line saying so. A file that can't
+be read at all (permissions) is never replaced.
