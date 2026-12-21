@@ -6,6 +6,7 @@ pub mod approval;
 pub mod edits;
 pub mod layout;
 pub mod live;
+pub mod magazine;
 pub mod pen;
 pub mod photo;
 pub mod plan;

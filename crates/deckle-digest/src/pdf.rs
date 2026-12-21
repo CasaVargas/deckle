@@ -601,10 +601,23 @@ fn document(g: &Gathered, t: Type, photos: Photos, print: &PrintPlan, fit: Fit) 
         let beside = s
             .kicker
             .as_ref()
-            .filter(|k| k.chars().count() <= KICKER_BESIDE);
+            .filter(|k| s.key != "magazine:cover" && k.chars().count() <= KICKER_BESIDE);
         d.blocks.push(Block::Fields {
             fields: vec![Field {
-                runs: vec![d.run(Face::Bold, t.section(), &s.title)],
+                runs: vec![d.run(
+                    Face::Bold,
+                    if s.key == "magazine:cover" {
+                        t.section() * 1.45
+                    } else {
+                        t.section()
+                    },
+                    &s.title,
+                )],
+                align: if s.key == "magazine:cover" {
+                    Align::Center
+                } else {
+                    Align::Left
+                },
                 tail: beside.map(|k| Tail {
                     prefix: String::new(),
                     slot: Slot::Text(k.clone()),
@@ -622,6 +635,9 @@ fn document(g: &Gathered, t: Type, photos: Photos, print: &PrintPlan, fit: Fit) 
         d.blocks.push(Block::Space(t.body * 0.4));
         if let Some(k) = s.kicker.as_ref().filter(|_| beside.is_none()) {
             let mut p = Para::new(vec![d.run(Face::Italic, t.body, k)]);
+            if s.key == "magazine:cover" {
+                p.align = Align::Center;
+            }
             p.after = t.body * 0.5;
             d.para(p);
         }
@@ -658,6 +674,24 @@ fn document(g: &Gathered, t: Type, photos: Photos, print: &PrintPlan, fit: Fit) 
             let at = ids.story[i][j];
             d.blocks.push(Block::Anchor(at));
             d.outline.push((1, a.title.clone(), at));
+            if s.key == "magazine:cover" {
+                let (picture, lines) = crate::next::magazine::cover_parts(&a.body);
+                body(&mut d, picture, &a.photos, &e.assets);
+                let mut headline =
+                    Para::new(vec![d.run(Face::Italic, t.headline() * 1.25, &a.title)]);
+                headline.align = Align::Center;
+                headline.before = t.body * 0.5;
+                headline.after = t.body * 0.6;
+                d.para(headline);
+                let from = d.blocks.len();
+                body(&mut d, lines, &[], &e.assets);
+                for block in &mut d.blocks[from..] {
+                    if let Block::Para(p) = block {
+                        p.align = Align::Center;
+                    }
+                }
+                continue;
+            }
             // The lead printed whole on the front page is a refer here (§5.4).
             if print.whole == Some((i, j)) {
                 let mut p = Para::new(vec![d.run(
@@ -702,7 +736,15 @@ fn document(g: &Gathered, t: Type, photos: Photos, print: &PrintPlan, fit: Fit) 
                     rest
                 }
                 None => {
-                    let mut h = Para::new(vec![d.run(Face::Bold, t.headline(), &a.title)]);
+                    let mut h = Para::new(vec![d.run(
+                        Face::Bold,
+                        if s.key.starts_with("magazine:feature:") {
+                            t.headline() * 1.4
+                        } else {
+                            t.headline()
+                        },
+                        &a.title,
+                    )]);
                     h.keep = true;
                     h.after = t.body * 0.25;
                     d.para(h);
@@ -791,7 +833,9 @@ fn pulled_body(
 /// Whether a section's stories are set in columns (§4.5): news and the reading sections, not
 /// the weather, the puzzle or the lottery, whose tables are the point.
 fn columned(key: &str) -> bool {
-    crate::print::is_news(key) || ["reading", "shelf", "horoscope", "onthisday"].contains(&key)
+    key.starts_with("magazine:column:")
+        || crate::print::is_news(key)
+        || ["reading", "shelf", "horoscope", "onthisday"].contains(&key)
 }
 
 /// Gathers the left-aligned paragraphs and spaces from `from` on into column runs (§4.5).

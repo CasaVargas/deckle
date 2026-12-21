@@ -230,6 +230,7 @@ const NO_PATHS: &[&str] = &[
     "cover_fetch",
     "daily_day_preview",
     "daily_edit",
+    "daily_magazine",
     "daily_next",
     "daily_next_refresh",
     "daily_pen",

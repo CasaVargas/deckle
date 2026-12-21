@@ -17,6 +17,8 @@ pub const ARTICLES: &str = "pen:articles";
 #[serde(deny_unknown_fields)]
 pub struct Book {
     pub revision: u64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub magazines: Vec<super::magazine::Issue>,
     pub pieces: Vec<Piece>,
 }
 
@@ -54,6 +56,7 @@ pub fn save(cfg: &Config, change: Change) -> Result<Book, String> {
         return Err("The writing desk changed. Reopen it before saving.".into());
     }
     let mut p = change.piece;
+    let complete = p.date.is_some();
     let old = book.pieces.iter().position(|item| item.id == p.id);
     let old_date = old.and_then(|i| book.pieces[i].date);
     if old_date
@@ -66,33 +69,15 @@ pub fn save(cfg: &Config, change: Change) -> Result<Book, String> {
     if change.delete {
         book.pieces.remove(old.ok_or("Piece no longer exists.")?);
     } else {
-        super::photo::validate(&p.photos)?;
-        p.title = p.title.trim().to_string();
-        p.byline = p.byline.trim().to_string();
-        if p.title.chars().count() > 240
-            || p.byline.chars().count() > 160
-            || p.title
-                .chars()
-                .chain(p.byline.chars())
-                .any(char::is_control)
+        validate(&mut p, complete)?;
+        if complete
+            && p.letter
+            && book
+                .pieces
+                .iter()
+                .any(|other| other.id != p.id && other.letter && other.date == p.date)
         {
-            return Err("Use a single line for the headline and byline.".into());
-        }
-        if p.body.len() > 400_000 {
-            return Err("The manuscript is too long.".into());
-        }
-        if p.date.is_some() {
-            if p.title.is_empty() || crate::print::plain(&markdown(&p.body)).trim().is_empty() {
-                return Err("Add a headline and text before including this piece.".into());
-            }
-            if p.letter
-                && book
-                    .pieces
-                    .iter()
-                    .any(|other| other.id != p.id && other.letter && other.date == p.date)
-            {
-                return Err("This edition already has an editor’s letter.".into());
-            }
+            return Err("This edition already has an editor’s letter.".into());
         }
         if let Some(i) = old {
             book.pieces[i] = p;
@@ -103,6 +88,39 @@ pub fn save(cfg: &Config, change: Change) -> Result<Book, String> {
             return Err("Piece no longer exists.".into());
         }
     }
+    store(cfg, book)
+}
+
+pub(super) fn validate(p: &mut Piece, included: bool) -> Result<(), String> {
+    super::photo::validate(&p.photos)?;
+    p.title = p.title.trim().to_string();
+    p.byline = p.byline.trim().to_string();
+    if p.title.chars().count() > 240
+        || p.byline.chars().count() > 160
+        || p.title
+            .chars()
+            .chain(p.byline.chars())
+            .any(char::is_control)
+    {
+        return Err("Use a single line for the headline and byline.".into());
+    }
+    if p.body.len() > 400_000 {
+        return Err("The manuscript is too long.".into());
+    }
+    if included {
+        complete(p)?;
+    }
+    Ok(())
+}
+
+pub(super) fn complete(p: &Piece) -> Result<(), String> {
+    if p.title.is_empty() || crate::print::plain(&markdown(&p.body)).trim().is_empty() {
+        return Err("Add a headline and text before including this piece.".into());
+    }
+    Ok(())
+}
+
+pub(super) fn store(cfg: &Config, mut book: Book) -> Result<Book, String> {
     book.revision = book
         .revision
         .checked_add(1)
@@ -152,7 +170,7 @@ impl Piece {
             "Original articles"
         }
     }
-    fn article(&self, show: bool) -> Article {
+    pub(super) fn article(&self, show: bool) -> Article {
         let body = markdown(&self.body);
         let byline = (!self.byline.is_empty()).then(|| self.byline.clone());
         let mut article = Article {

@@ -4,7 +4,7 @@ import { useI18n } from "./i18n";
 import { placePhotos, shapes, widths } from "./photos";
 import type { PaperDesign, PenPhoto } from "./types";
 
-function Picture({ photo, mono, measure }: { photo: PenPhoto; mono: boolean; measure?: (ratio: number) => void }) {
+export function Picture({ photo, mono, measure }: { photo: PenPhoto; mono: boolean; measure?: (ratio: number) => void }) {
   return <img onLoad={e => measure?.(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)}
     className="photo-print" src={"data:image/jpeg;base64," + photo.jpeg} alt={photo.alt}
     style={{ aspectRatio: shapes[photo.shape], objectPosition: photo.x + "% " + photo.y + "%", filter: mono ? "grayscale(1)" : undefined }} />;

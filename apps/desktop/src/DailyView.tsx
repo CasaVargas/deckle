@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { SundayMagazine } from "./SundayMagazine";
 import { EditorsPen } from "./EditorsPen";
 // The Daily tab (Daily design §5c, Daily tab redesign §2–3), in tabs: Next edition (the paper so
 // far, when it goes to press, a link box and the week), Sections, Reading, Editions and Delivery,
@@ -601,7 +602,7 @@ export default function DailyView({
         {switcher}
         {ROOMS.map((r) => (
           <button key={r.key} disabled={pressBusy} className={room === r.key ? "on" : ""} aria-current={room === r.key ? "page" : undefined} onClick={() => { setPhotoPiece(undefined); setRoom(r.key); }}>
-            {r.key === "today" ? t("edition.next") : r.key === "press" ? t("pressRoom.title") : r.key === "desk" ? t("desk.title") : r.key === "pen" ? t("pen.title") : r.key === "design" ? t("studio.title") : r.title}
+            {r.key === "today" ? t("edition.next") : r.key === "press" ? t("pressRoom.title") : r.key === "desk" ? t("desk.title") : r.key === "magazine" ? t("mag.title") : r.key === "pen" ? t("pen.title") : r.key === "design" ? t("studio.title") : r.title}
           </button>
         ))}
       </nav>
@@ -784,10 +785,11 @@ export default function DailyView({
         {room === "delivery" && <DeliveryTab key={paper} draft={draft} change={change} emailBody={emailBody} setupPress={setupPress} pressBusy={pressBusy} mainTitle={isMain ? null : mainTitle} />}
 
         {room === "press" && (next ?
-          <PressRoom openPhotos={(id, index) => { setPhotoPiece({ id, index }); setRoom("pen"); }} key={JSON.stringify([paper, next.date, next.locked, next.edits])} paper={arg} next={next}
+          <PressRoom openPhotos={(id, index) => { const magazine = id.startsWith("magazine:"); setPhotoPiece({ id: id.replace(/^magazine:/, ""), index }); setRoom(magazine ? "magazine" : "pen"); }} key={JSON.stringify([paper, next.date, next.locked, next.edits])} paper={arg} next={next}
             initialScreen={draft.remarkable?.enabled ? draft.remarkable.screen : draft.export?.find(e => e.format === "pdf")?.screen ?? "a5"}
             disabled={planLocked || editing || !!running || pressBusy} edit={() => setRoom("today")} />
           : <p role="status">{t("proof.loading")}</p>)}
+        {room === "magazine" && (next ? <SundayMagazine photoPiece={photoPiece} config={draft} key={paper} paper={arg} next={next} onSaved={loadNext} disabled={planLocked || editing || !!running || pressBusy} /> : <p role="status">{t("proof.loading")}</p>)}
         {room === "pen" && (next ? <EditorsPen config={draft} photoPiece={photoPiece} key={paper} paper={arg} next={next} onSaved={loadNext} disabled={planLocked || editing || !!running || pressBusy} /> : <p role="status">{t("proof.loading")}</p>)}
         {room === "desk" && (next ?
           <EditorialDesk key={JSON.stringify([paper, next.date, next.locked])} paper={arg} next={next}

@@ -10,7 +10,7 @@ import { isSunday, styleFor } from "./design";
 import type { DailyConfig, PaperDesign, NextPaper, PenBook, Piece } from "./types";
 import "./editorsPen.css";
 
-interface Props {
+export interface PenProps {
   paper: string | null;
   config: DailyConfig;
   photoPiece?: { id: string; index: number };
@@ -42,7 +42,8 @@ function Manuscript({ piece, design, mono, hidden }: { piece: Piece; design: Pap
   </article>;
 }
 
-function Writer({ initial, next, disabled, save, close, config, openPhotos }: {
+export function Writer({ magazine, initial, next, disabled, save, close, config, openPhotos }: {
+  magazine?: { controls: React.ReactNode; dirty: boolean; invalid: boolean };
   config: DailyConfig; openPhotos?: number;
   initial: Piece; next: NextPaper; disabled: boolean;
   save: (piece: Piece, remove: boolean, copy: boolean) => Promise<void>; close: () => void;
@@ -86,7 +87,7 @@ function Writer({ initial, next, disabled, save, close, config, openPhotos }: {
     window.addEventListener("pen-drop", drop);
     return () => window.removeEventListener("pen-drop", drop);
   });
-  const dirty = piece !== initial || date !== (initial.date ?? next.date);
+  const dirty = magazine?.dirty || piece !== initial || date !== (initial.date ?? next.date);
   const locked = next.locked && date === next.date;
   const words = piece.body.match(/\S+/g)?.length ?? 0;
   useEffect(() => {
@@ -152,6 +153,7 @@ function Writer({ initial, next, disabled, save, close, config, openPhotos }: {
             change={photos => setPiece({ ...piece, photos })} mono={mono} toggle={() => setGray(!mono)} />
         </> : <>
 
+        {magazine?.controls}
         <input aria-label={t("pen.headline")} placeholder={t("pen.headline")} maxLength={240}
           value={piece.title} onChange={e => setPiece({ ...piece, title: e.target.value })} />
         <input aria-label={t("pen.byline")} placeholder={t("pen.byline")} maxLength={160}
@@ -167,20 +169,22 @@ function Writer({ initial, next, disabled, save, close, config, openPhotos }: {
       <Manuscript piece={piece} design={design} mono={mono} hidden={hidden} />
     </div>
     {error && <p role="alert">{error}{" "}
-      <button disabled={busy || disabled} onClick={() => persist(null, false, true)}>{t("pen.copy")}</button>
+      {!magazine && <button disabled={busy || disabled} onClick={() => persist(null, false, true)}>{t("pen.copy")}</button>}
     </p>}
     <footer className="pen-row">
       {initial.id !== NEW_ID && <button disabled={busy || disabled} onClick={() => persist(null, true)}>{t("pen.delete")}</button>}
+      {magazine ? <button className="primary" disabled={busy || disabled || magazine.invalid} onClick={() => persist(null)}>{t("layout.save")}</button> : <>
       <label>{t("pen.date")} <input type="date" value={date} disabled={busy} onChange={e => setDate(e.target.value)} /></label>
       {locked && <span>{t("layout.locked")}</span>}
       <button disabled={busy || disabled} onClick={() => persist(null)}>{initial.date ? t("pen.move") : t("pen.save")}</button>
       <button className="primary" disabled={busy || disabled || !date || locked || !piece.title.trim() || !piece.body.trim()}
         onClick={() => persist(date)}>{initial.date ? t("pen.update") : t("pen.include")}</button>
+      </>}
     </footer>
   </dialog>;
 }
 
-export function EditorsPen({ paper, next, disabled, onSaved, config, photoPiece }: Props) {
+export function EditorsPen({ paper, next, disabled, onSaved, config, photoPiece }: PenProps) {
   const { t, locale } = useI18n();
   const [book, setBook] = useState<PenBook>();
   const [error, setError] = useState("");

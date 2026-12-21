@@ -141,13 +141,21 @@ pub(super) fn inspect(
                     warn(Kind::Repeat, page, a.title.clone());
                 }
             }
-            if crate::next::pen::original(a) {
+            // The cover repeats the lead picture. Report it once, on its story.
+            let magazine_id = s
+                .key
+                .strip_prefix("magazine:")
+                .and_then(|k| k.split_once(':'))
+                .map(|(_, id)| id);
+            if crate::next::pen::original(a) || magazine_id.is_some() {
                 for (n, (jpeg, meta)) in a.photos.iter().zip(&a.extra.photos).enumerate() {
                     let page = a
                         .extra
                         .source
                         .as_ref()
-                        .and_then(|s| doc.photo_ids.get(&format!("pen-{}-{n}", s.id)))
+                        .map(|s| s.id.as_str())
+                        .or(magazine_id)
+                        .and_then(|id| doc.photo_ids.get(&format!("pen-{id}-{n}")))
                         .and_then(|&i| image_pages[i])
                         .unwrap_or(page);
                     let mut warn = |kind, page, detail| {
@@ -156,7 +164,9 @@ pub(super) fn inspect(
                             page,
                             detail,
                             photo: Some(n),
-                            piece: a.extra.source.as_ref().map(|s| s.id.clone()),
+                            piece: magazine_id
+                                .map(|id| format!("magazine:{id}"))
+                                .or_else(|| a.extra.source.as_ref().map(|s| s.id.clone())),
                         })
                     };
                     let detail = format!("{} · {}", a.title, n + 1);
