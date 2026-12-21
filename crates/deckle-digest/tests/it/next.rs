@@ -1858,3 +1858,135 @@ fn photo_desk_preserves_illustrations_in_proofs_locks_and_exports() {
             .any(|(_, data)| String::from_utf8_lossy(data).contains("pen-column"))
     );
 }
+
+#[test]
+fn sunday_magazine_is_private_until_included_and_locked_with_the_paper() {
+    use deckle_digest::{
+        next::{
+            approval,
+            magazine::{self, Action, Change, Cover, Entry, Layout},
+            pen,
+        },
+        pdf::{self, Screen},
+        render::proof,
+    };
+    let root = tempfile::tempdir().unwrap();
+    let mut cfg = paper_cfg();
+    cfg.press_path = Some(root.path().join("press.json"));
+    cfg.reading.queue_path = Some(root.path().join("queue.jsonl"));
+    cfg.sections = vec![SectionKind::Feeds];
+    cfg.full_text = false;
+    cfg.photos = true;
+    use deckle_digest::next::photo::{self, Photo, Shape, Width};
+    let mut buf = std::io::Cursor::new(Vec::new());
+    image::RgbImage::new(144, 120)
+        .write_to(&mut buf, image::ImageFormat::Png)
+        .unwrap();
+    let photo = Photo {
+        jpeg: photo::import(buf.get_ref()).unwrap(),
+        alt: String::new(),
+        credit: String::new(),
+        caption: "Stream".into(),
+        shape: Shape::Wide,
+        width: Some(Width::Inset),
+        x: 50,
+        y: 50,
+    };
+    let date = chrono::NaiveDate::from_ymd_opt(2026, 12, 27).unwrap();
+    let save = |revision, action| {
+        magazine::save(
+            &cfg,
+            Change {
+                revision,
+                date,
+                action,
+            },
+        )
+    };
+    let gather =
+        |day| deckle_digest::gather_with(&cfg, day, t0(), &Counting::new(), &Default::default());
+    let include = || Action::Include { included: true };
+    assert!(save(0, include()).is_err());
+    assert!(
+        magazine::save(
+            &cfg,
+            Change {
+                revision: 0,
+                date: date.succ_opt().unwrap(),
+                action: Action::Include { included: false }
+            }
+        )
+        .is_err()
+    );
+    let write = |layout, title: &str| Action::Write {
+        entry: Entry {
+            layout,
+            column: "Outdoors".into(),
+            piece: pen::Piece {
+                id: uuid::Uuid::nil(),
+                letter: false,
+                date: None,
+                photos: if layout == Layout::Column {
+                    vec![photo.clone()]
+                } else {
+                    vec![]
+                },
+                title: title.into(),
+                byline: "Rae".into(),
+                body: "First paragraph.\n\nAnother.".into(),
+            },
+        },
+    };
+    save(0, write(Layout::Feature, "Mountains")).unwrap();
+    assert!(save(0, include()).is_err());
+    let book = save(1, write(Layout::Column, "Wild rivers")).unwrap();
+    let id = book.magazines[0].stories[1].piece.id;
+    save(2, Action::Move { id, up: true }).unwrap();
+    save(
+        3,
+        Action::Cover {
+            cover: Cover {
+                name: "Weekend".into(),
+                headline: String::new(),
+                lines: "<script> & trails".into(),
+            },
+        },
+    )
+    .unwrap();
+    let absent = |day| {
+        !gather(day)
+            .edition
+            .sections
+            .iter()
+            .any(|s| s.key.starts_with("magazine:"))
+    };
+    assert!(absent(date));
+    save(4, include()).unwrap();
+    assert!(absent(date + chrono::Duration::days(7)));
+    let g = gather(date);
+    let sections = &g.edition.sections;
+    let m = &sections[sections.len() - 3..];
+    assert_eq!(m[0].articles[0].title, "Wild rivers");
+    assert_eq!(m[1].title, "Outdoors");
+    assert_eq!(m[2].articles[0].title, "Mountains");
+    let cover = proof::prepared(1, &g, Some("magazine:cover"));
+    assert!(
+        cover.xhtml.contains("M1") && cover.xhtml.contains("&lt;script&gt; &amp; trails"),
+        "{}",
+        cover.xhtml
+    );
+    assert!(cover.xhtml.contains("pen-full"));
+    let (pdf, review) = pdf::review(&g, Screen::A5, Screen::A5.photos());
+    assert!(pdf.starts_with(b"%PDF"));
+    assert!(review.pages.iter().any(|page| page.label == "M1"));
+    let credits: Vec<_> = review
+        .checks
+        .iter()
+        .filter(|c| c.kind == pdf::press::Kind::PhotoCredit)
+        .collect();
+    assert_eq!(credits.len(), 1);
+    assert_eq!(credits[0].piece, Some(format!("magazine:{id}")));
+    assert!(save(5, write(Layout::Essay, "Needs a photo")).is_err());
+    approval::lock(&cfg, &g).unwrap();
+    assert!(save(5, Action::Remove { id }).is_err());
+}

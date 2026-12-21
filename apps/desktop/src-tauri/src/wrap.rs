@@ -89,6 +89,14 @@ pub fn morgue_open(date: String) -> Result<(), String> {
 // ---- next ---------------------------------------------------------------------------
 
 #[tauri::command]
+pub async fn daily_magazine(
+    paper: Option<String>,
+    change: deckle_digest::next::magazine::Change,
+) -> Result<deckle_digest::next::pen::Book, String> {
+    blocking(move || deckle_app::next::daily_magazine(paper, change)).await
+}
+
+#[tauri::command]
 pub async fn daily_pen(
     paper: Option<String>,
     change: Option<deckle_digest::next::pen::Change>,

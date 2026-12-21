@@ -511,8 +511,10 @@ pub fn gather_with_editor(
     let mut long_reads = Vec::new();
     let mut reading_outcomes = Vec::new();
     let mut notes = Vec::new();
+    let mut magazine = Vec::new();
     match next::pen::load(cfg) {
         Ok(book) => {
+            magazine = book.supplement(date, cfg);
             edition.sections = book.sections(date, cfg);
             news.extend(0..edition.sections.len());
         }
@@ -826,6 +828,7 @@ pub fn gather_with_editor(
     );
     newspaper::compose(&mut gathered.edition, &opts.history, &edits);
     edits.layout.reorder(&mut gathered);
+    gathered.edition.sections.extend(magazine);
     if !opts.defer_edits {
         gathered.style_pictures();
     }

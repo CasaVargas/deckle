@@ -47,6 +47,11 @@ td.day { font-weight: bold; }
 .label { font-size: 0.75em; font-weight: normal; text-transform: uppercase; }
 .event .year { font-weight: bold; }
 .small { font-size: 0.85em; }
+.mag-cover { text-align: center; }
+.mag-cover .section-head { font-size: 2.4em; }
+.mag-cover .headline { font-size: 1.9em; font-style: italic; }
+.mag-feature .headline { font-size: 2.1em; line-height: 1.1; }
+.mag-column .section-head { font-style: italic; }
 .figure { text-align: center; margin: 0.6em 0 0.8em 0; }
 .figure img { width: 100%; }
 .figure img.pen-column { width: 50%; }
@@ -511,6 +516,13 @@ fn section_page(
             .jump
             .as_ref()
             .filter(|x| (x.section, x.article) == (i, j));
+        let content = if s.key == "magazine:cover" {
+            let (picture, lines) = crate::next::magazine::cover_parts(&a.body);
+            body.push_str(&with_photos(picture, i, j, a.photos.len()));
+            lines
+        } else {
+            &a.body
+        };
         match jump {
             Some(x) => body.push_str(&format!(
                 "<p class=\"jumphead\" id=\"a{}\"><b>{}</b> · <a href=\"front.xhtml#jump\">Continued from {FRONT_LABEL}</a></p>\n\
@@ -530,7 +542,7 @@ fn section_page(
         }
         earlier(&mut body, a);
         let mut story = with_pull(
-            jump.map_or(a.body.as_str(), |x| x.rest.as_str()),
+            jump.map_or(content, |x| x.rest.as_str()),
             print.pulls.get(&(i, j)),
         );
         for g in grids {
@@ -559,6 +571,13 @@ fn section_page(
     }
     if let Some(u) = &s.unavailable {
         body.push_str(&format!("<p class=\"unavailable\">{}</p>\n", esc(u)));
+    }
+    if let Some(kind) = s
+        .key
+        .strip_prefix("magazine:")
+        .and_then(|k| k.split(':').next())
+    {
+        body = format!(r#"<div class="mag-{}">{body}</div>"#, esc(kind));
     }
     page(&s.title, &body)
 }

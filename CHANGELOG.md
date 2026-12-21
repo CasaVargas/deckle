@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Sunday Magazine in the Daily.** Design a cover, arrange features, photo
+  essays and recurring columns, and include the supplement in a Sunday’s PDF
+  and EPUB with its own page numbers.
+
 ## 0.17.0 — write, design and proof your own newspaper
 
 - **Photo Desk in the Daily.** Add up to three photos to an article or letter,

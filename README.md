@@ -69,6 +69,8 @@ finish. Deckle sets one each morning:
   reader's library tile is today's paper. Ten masthead faces to choose from.
 - **[Press Room](docs/daily.md#press-room).** See every page of the PDF, open one
   to check the type and follow warnings straight to the page that needs a look.
+- **[Sunday Magazine](docs/daily.md#sunday-magazine).** Make a cover, write features
+  and photo essays, and bring a column back each week with fresh copy.
 - **[Photo Desk](docs/daily.md#photo-desk).** Illustrate an article or letter,
   crop photos and check how they’ll look in color or on e-ink.
 - **[Editor’s Pen](docs/daily.md#editors-pen).** Write your own articles and a
@@ -334,7 +336,7 @@ Converting and sending a book is offline. Deckle goes online only for:
 |---|---|---|
 | Update check (`latest.json` from this repo's Releases); the update itself only when you click Update | each launch | on |
 | Word Wise dictionary (12 MB, from this repo's Releases) | once, the first time a book gets Word Wise | on |
-| Editor’s Pen in the web app sends text to your Deckle server for preview and sends the text and attached photos when you save | while writing or saving | desktop keeps it local |
+| Editor’s Pen and Sunday Magazine in the web app send text to your Deckle server for preview and send the text and attached photos when you save | while writing or saving | desktop keeps it local |
 | Review PDF in the Press Room loads the Daily’s sources, including saved links | when you review an unlocked issue or reload sources | off until opened |
 | Review stories in the Editorial desk loads the Daily’s sources, including saved links | when you review an unlocked issue or reload sources | off until opened |
 | Live preview in Next edition or Design studio loads the Daily’s sources, including saved links | when you open an unlocked preview or choose Reload sources | off until opened |

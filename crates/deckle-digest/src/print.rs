@@ -146,6 +146,10 @@ pub fn books(sections: &[Section]) -> Vec<Option<char>> {
     let mut letter = b'A';
     let mut kind: Option<bool> = None;
     for s in sections {
+        if s.key.starts_with("magazine:") {
+            out.push(Some('M'));
+            continue;
+        }
         if is_nudge(&s.key) {
             out.push(None);
             continue;

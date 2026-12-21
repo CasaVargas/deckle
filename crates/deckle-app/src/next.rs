@@ -247,6 +247,15 @@ fn prepare(
 static WRITER: Mutex<()> = Mutex::new(());
 use deckle_digest::next::pen;
 
+pub fn daily_magazine(
+    paper: Option<String>,
+    change: deckle_digest::next::magazine::Change,
+) -> Result<pen::Book, String> {
+    let _guard = WRITER.lock().map_err(|_| "Edition editor unavailable")?;
+    let cfg = config_at(&digest_path(), paper.as_deref())?;
+    deckle_digest::next::magazine::save(&cfg, change)
+}
+
 pub fn daily_pen(paper: Option<String>, change: Option<pen::Change>) -> Result<pen::Book, String> {
     let _guard = WRITER.lock().map_err(|_| "Edition editor unavailable")?;
     let cfg = config_at(&digest_path(), paper.as_deref())?;

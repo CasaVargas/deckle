@@ -1754,5 +1754,14 @@ export interface Piece {
   byline: string;
   body: string;
 }
-export interface PenBook { revision: number; pieces: Piece[] }
+export interface MagazineCover { name: string; headline: string; lines: string }
+export interface MagazineStory { piece: Piece; layout: "feature" | "essay" | "column"; column: string }
+export interface MagazineIssue { date: string; included: boolean; cover: MagazineCover; stories: MagazineStory[] }
+export type MagazineAction =
+  | { kind: "cover"; cover: MagazineCover }
+  | { kind: "include"; included: boolean }
+  | { kind: "write"; entry: MagazineStory }
+  | { kind: "remove"; id: string }
+  | { kind: "move"; id: string; up: boolean };
+export interface PenBook { revision: number; pieces: Piece[]; magazines?: MagazineIssue[] }
 export interface PenChange { revision: number; piece: Piece; delete: boolean }

@@ -70,6 +70,29 @@ Deckle keeps one proof in memory. Opening another preview replaces it. Reload
 sources if the review expires. Reviewing sends nothing, leaves saved reading in
 place and does not add a copy to the archive.
 
+## Sunday Magazine
+
+Choose **Daily → Sunday Magazine**. The arrows move one week at a time, starting
+with the Sunday on or after the next edition. Each paper keeps its own drafts.
+
+- Add a **Feature** for a large headline, a **Photo essay** for full-width
+  pictures, or a **Column** for a named series. On a later Sunday, **Reuse a
+  column** starts with its last byline and an empty manuscript.
+- Open a story to write or add up to three images in **Photo Desk**. Use the
+  arrows to reorder stories. The first story’s first image goes on the cover.
+  **Edit cover** changes the magazine name, headline and cover lines. Leave
+  the headline blank to follow the lead story. The cover preview is a sketch.
+  Check final pagination in **Press Room** when Sunday is the next edition.
+- Choose **Include in edition** when each story has a headline and text and
+  each photo essay has a picture. The supplement starts at M1 in that Sunday’s
+  paper. Sunday picture settings apply. Saving changes to an included issue
+  updates the supplement. **Move to drafts** keeps it out of the paper.
+
+Locking the edition freezes its magazine too. Including a supplement does
+not add a delivery day. It travels with the paper when you build that date.
+The web app saves manuscripts and pictures on your Deckle server in the
+same private writing file as Editor’s Pen.
+
 ## Editor’s Pen
 
 Choose a paper in **Daily → Editor’s Pen**, then **New article** or **New letter**.
