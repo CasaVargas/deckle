@@ -40,6 +40,7 @@ flate2 = "1"
 pdf-writer = "0.15"
 roxmltree.workspace = true
 sha2.workspace = true
+tempfile.workspace = true
 uuid = { workspace = true, features = ["serde"] }
 deckle-highlights.workspace = true
 deckle-core.workspace = true
@@ -60,7 +61,6 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
 
 [dev-dependencies]
-tempfile.workspace = true
 # The feed tests write feeds in legacy encodings (Shift_JIS, GBK, Big5, ...).
 encoding_rs = "0.8.42"
 # The PDF edition's tests read it back through PDFium.

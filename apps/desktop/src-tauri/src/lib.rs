@@ -201,6 +201,8 @@ pub fn run() {
             wrap::daily_press,
             wrap::daily_press_page,
             wrap::daily_proof,
+            wrap::time_machine,
+            wrap::time_machine_export,
             wrap::daily_next,
             wrap::daily_next_refresh,
             wrap::press_stop,

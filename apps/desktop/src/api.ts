@@ -184,6 +184,9 @@ export const api = {
   dailyProof: (paper: string | null, date: string, snapshot: number | null, section: string | null, studio: PaperDesign | null = null, desk: Desk | null = null) =>
     invoke<NewspaperProof | null>("daily_proof", { paper, date, snapshot, section, studio, desk }),
   dailyEdit: (paper: string | null, date: string, change: EditionChange) => invoke<NextPaper>("daily_edit", { paper, date, change }),
+  archivePage: (paper: string, date: string, page: number) =>
+    invoke<import("./archivePage").ArchivePage>("time_machine", { paper, date, page }),
+  archiveExport: (ids: string[], to: string) => invoke<void>("time_machine_export", { ids, to }),
   dailyNext: (paper: string | null = null) => invoke<NextPaper>("daily_next", { paper }),
   dailyNextRefresh: (paper: string | null = null) => invoke<NextPaper>("daily_next_refresh", { paper }),
   pressStop: (on: boolean, paper: string | null = null) => invoke<NextPaper>("press_stop", { on, paper }),

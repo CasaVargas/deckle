@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The Time Machine (0.20).** Open a historical first edition in Daily.
+  Browse four Chronicling America newspapers by date and page, zoom in,
+  search the machine transcription and bind selected pages into a separate EPUB.
 - **Odd books import instead of stopping.** A MOBI book with the character U+E000 in its text,
   an EPUB whose date is written in another script (such as `日本語の日付`) when made into a
   Kindle book, and a book whose identifier is ten letters like `ééééé` each stopped with a

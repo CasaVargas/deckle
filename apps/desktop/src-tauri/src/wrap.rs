@@ -1135,3 +1135,17 @@ pub async fn pen_drop(path: PathBuf) -> Result<String, String> {
     })
     .await
 }
+
+#[tauri::command]
+pub async fn time_machine(
+    paper: String,
+    date: String,
+    page: u32,
+) -> Result<deckle_digest::time_machine::Page, String> {
+    blocking(move || deckle_digest::time_machine::read(paper, date, page)).await
+}
+
+#[tauri::command]
+pub async fn time_machine_export(ids: Vec<String>, to: String) -> Result<(), String> {
+    blocking(move || deckle_digest::time_machine::export(ids, to)).await
+}
