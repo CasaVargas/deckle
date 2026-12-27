@@ -250,6 +250,12 @@ use deckle_digest::next::{pen, serial};
 #[derive(serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum SerialAction {
+    Aids {
+        revision: u64,
+        previous: bool,
+        recap: bool,
+        cards: bool,
+    },
     Read,
     Stop {
         revision: u64,
@@ -258,6 +264,8 @@ pub enum SerialAction {
         path: PathBuf,
         start: deckle_digest::chrono::NaiveDate,
         minutes: u16,
+        #[serde(default)]
+        diary: bool,
         selection: Option<serial::Selection>,
     },
 }
@@ -266,12 +274,19 @@ pub fn daily_serial(paper: Option<String>, change: SerialAction) -> Result<seria
     let _guard = WRITER.lock().map_err(|_| "Edition editor unavailable")?;
     let cfg = config_at(&digest_path(), paper.as_deref())?;
     match change {
+        SerialAction::Aids {
+            revision,
+            previous,
+            recap,
+            cards,
+        } => serial::aids(&cfg, revision, previous, recap, cards),
         SerialAction::Read => serial::current(&cfg),
         SerialAction::Stop { revision } => serial::stop(&cfg, revision),
         SerialAction::Prepare {
             path,
             start,
             minutes,
+            diary,
             selection,
         } => {
             if !path
@@ -284,9 +299,15 @@ pub fn daily_serial(paper: Option<String>, change: SerialAction) -> Result<seria
             {
                 return Err("Choose an EPUB from Books.".into());
             }
-            serial::prepare(&cfg, &path, start, minutes, selection)
+            serial::prepare_mode(&cfg, &path, start, minutes, diary, selection)
         }
     }
+}
+
+pub fn serial_collect(paper: Option<String>, revision: u64, to: String) -> Result<(), String> {
+    let _guard = WRITER.lock().map_err(|_| "Edition editor unavailable")?;
+    let cfg = config_at(&digest_path(), paper.as_deref())?;
+    serial::collect(&cfg, revision, Path::new(&to))
 }
 
 pub fn daily_magazine(

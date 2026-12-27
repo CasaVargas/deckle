@@ -1460,6 +1460,7 @@ dependencies = [
  "chrono-tz",
  "deckle-core",
  "deckle-highlights",
+ "deckle-kfx",
  "deckle-limits",
  "deckle-pdf",
  "deckle-xray",

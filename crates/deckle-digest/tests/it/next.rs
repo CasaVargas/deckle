@@ -2035,6 +2035,8 @@ fn serial_freezes_the_calendar_and_prints_only_the_scheduled_part() {
     let select = |dates| {
         Some(serial::Selection {
             revision: 0,
+            cards: false,
+            recap: false,
             fingerprint: preview["fingerprint"].as_str().unwrap().into(),
             first: 1,
             dates,

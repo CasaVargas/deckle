@@ -18,3 +18,11 @@
 .serial article p { text-align:left; font:18px/1.55 var(--serif) }
 .serial article p::first-letter { float:left; font-size:3.3em; line-height:.85; margin:5px 5px 0 0 }
 @container (max-width:740px) { .serial-grid { grid-template-columns:1fr } .serial-index { max-height:34vh } }
+.serial-aids { border-block:1px solid var(--line); padding:12px 0; align-items:center }
+.serial-aids label:first-child { flex:0 1 235px }
+.serial-aids span { margin-left:auto; font-size:13px; color:var(--muted) }
+.serial-guide { padding:20px 6%; background:var(--panel); font:17px/1.45 var(--serif); overflow-wrap:anywhere }
+.serial-guide p { margin:6px 0 14px }
+.serial-guide blockquote { margin:10px 0; border-left:2px solid var(--accent); padding-left:14px }
+.serial-new { margin-block:16px }
+.serial-new summary { cursor:pointer; color:var(--accent); font-weight:600 }

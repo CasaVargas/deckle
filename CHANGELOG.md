@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- **The Serial.** Schedule a book from your library in the Daily. Preview each
-  installment, choose dates and bring back the last lines from the previous
-  part. The PDF and EPUB carry the story through to the final installment.
+- **The Serial.** Schedule a novel by chapter, reading time or dates found in
+  its diary entries. Catch up with recaps and character cards drawn from
+  earlier parts. Save a collected EPUB on the final date.
 
 - **Odd books import instead of stopping.** A MOBI book with the character U+E000 in its text,
   an EPUB whose date is written in another script (such as `日本語の日付`) when made into a

@@ -69,8 +69,8 @@ finish. Deckle sets one each morning:
   reader's library tile is today's paper. Ten masthead faces to choose from.
 - **[Press Room](docs/daily.md#press-room).** See every page of the PDF, open one
   to check the type and follow warnings straight to the page that needs a look.
-- **[The Serial](docs/daily.md#the-serial).** Read a library book in installments.
-  Choose a chapter or a few minutes per edition, or set dates for a diary.
+- **[The Serial](docs/daily.md#the-serial).** Follow a novel by chapter, reading time or diary date.
+  Get recaps and character cards, then save the collected EPUB.
 - **[Sunday Magazine](docs/daily.md#sunday-magazine).** Make a cover, write features
   and photo essays, and bring a column back each week with fresh copy.
 - **[Photo Desk](docs/daily.md#photo-desk).** Illustrate an article or letter,

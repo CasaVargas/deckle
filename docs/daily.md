@@ -38,9 +38,9 @@ A Mac asleep at 5:30 builds the paper when it wakes. Logs: `~/Library/Logs/Deckl
 ## The Serial
 
 Open **Daily → The Serial** and pick a reflowable, DRM-free EPUB from Books.
-Choose a first edition and **One chapter** or a time from 5 to 30 minutes.
+Choose a first edition and **One chapter**, **Diary dates** or 5 to 30 minutes.
 **Preview schedule** shows the opening of each part. Choose the first and last
-parts to leave out a preface or endnotes. The first part you keep gets the
+parts to leave out a preface or endnotes. For chapter and timed schedules, the first part you keep gets the
 first date. Check the dates before choosing **Schedule serial**.
 
 Deckle reads the text in spine order. A new chapter file or a level 1–3 heading
@@ -49,15 +49,40 @@ Pictures and original styling stay in the source book. Timed parts use about
 200 words per minute and keep paragraphs together, even a long one. The limit
 is 1,500 parts and 16 MB of chapter markup.
 
-Dates start on the paper’s usual weekdays. For a novel told in letters, set
-the date beside each entry. Several can share a date. Choose days the paper
-will print. Missed days and later changes to the paper’s schedule don’t move
-the installments. Previewing the paper twice shows the same part.
+**Diary dates.** For a novel told in letters, choose **Diary dates** under
+**Per edition**. Deckle looks at headings and paragraph openings for English
+dates such as *3 May*, *Whitby, May 3rd* or an ISO date like *1897-05-03*.
+Each match starts an entry. Deckle uses the next occurrence of that month and
+day from your start date, in book order. A December entry followed by January
+crosses into the next year. February 29 waits for a leap year. The book’s
+original year stays in the text.
 
-The PDF and EPUB print the story before Sunday Magazine. **Include previous
-closing lines** quotes up to 240 characters from the preceding part’s last
-paragraph. The last part closes with *The End*. The serial is outside the
-news limit and the AI editor.
+Review the dates before saving. Dates out of sequence can jump a year.
+Undated material shares the preceding date or the first date at the beginning.
+Several parts can run together. Ordinary schedules follow the paper’s weekdays,
+but diary and manual dates can fall on days the paper skips. Change those
+dates if needed. A missed delivery or a later change of weekdays won’t shift
+the story.
+
+**Reading aids.** Choose **Story so far** for a short recap drawn from the
+previous scheduled day. Deckle selects up to two passages in reading order.
+**Include previous closing lines** brings back the last 240 characters instead.
+Choose **None** to omit both. **Character cards** add up to three recurring
+names with a quote and part number. Deckle looks for repeated names with
+titles or dialogue in an earlier installment. It can miss people or misidentify
+a name. Both features work locally with only the earlier parts you kept.
+They assume you’re caught up through the preceding issue.
+
+Use **Save reading aids** to change these settings on a running serial. The
+PDF and EPUB print reminders once per date, before the first part. The story
+appears before Sunday Magazine and stays outside the news limit and AI editor.
+
+**Collected edition.** On the last scheduled date, reopen The Serial and
+choose **Save collected EPUB**. The book includes the run’s cover, paper,
+dates, linked contents, story and closing imprint. It leaves out the daily
+reminders. The date unlocks the book even if you missed a delivery. Choose a
+new name on desktop. On the web the file downloads from the server’s Exports
+folder. Save your copy before replacing or stopping a run.
 
 Each paper keeps one run in a private local `serial.json`, including its text.
 Moving the EPUB won’t interrupt it. Preview another schedule to replace it,

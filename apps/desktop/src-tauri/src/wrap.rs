@@ -89,6 +89,15 @@ pub fn morgue_open(date: String) -> Result<(), String> {
 // ---- next ---------------------------------------------------------------------------
 
 #[tauri::command]
+pub async fn serial_collect(
+    paper: Option<String>,
+    revision: u64,
+    to: String,
+) -> Result<(), String> {
+    blocking(move || deckle_app::next::serial_collect(paper, revision, to)).await
+}
+
+#[tauri::command]
 pub async fn daily_serial(
     paper: Option<String>,
     change: deckle_app::next::SerialAction,

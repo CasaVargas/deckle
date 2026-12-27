@@ -563,6 +563,43 @@ pub fn render(g: &Gathered) -> Result<Vec<u8>, String> {
     jpeg(c)
 }
 
+/// A bound run, with the dates and imprint of the reader's own paper.
+pub(crate) fn serial(
+    title: &str,
+    author: &str,
+    paper: &str,
+    span: &str,
+    count: usize,
+) -> Result<Vec<u8>, String> {
+    let f = fonts(Masthead::default())?;
+    let mut c = Canvas::new(WIDTH, HEIGHT);
+    let width = WIDTH as f32 - 2.0 * MARGIN;
+    let mut center = |face: &FontRef, size, y, text: &str| {
+        c.centered(face, fit(face, size, text, width), y, text, BLACK)
+    };
+    center(&f.black, 128., 225., "The Serial");
+    center(&f.serif, 38., 320., "C O L L E C T E D   E D I T I O N");
+    let lines = wrap(&f.bold, 100., title, width, 6);
+    let mut y = 820. - (lines.len() as f32 - 1.) * 56.;
+    for line in lines {
+        center(&f.bold, 100., y, &line);
+        y += 112.;
+    }
+    center(&f.italic, 58., y + 32., author);
+    center(&f.bold, 46., 1410., paper);
+    center(
+        &f.serif,
+        38.,
+        1490.,
+        &format!("{count} installments  ·  {span}"),
+    );
+    for y in [385., 1300.] {
+        c.rule(y, 5.);
+        c.rule(y + 13., 2.);
+    }
+    jpeg(c)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
