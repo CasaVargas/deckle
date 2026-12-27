@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useState, useEffect } from "react";
+import { SerialConnections } from "./SerialConnections";
+import type { Citation } from "./castGraph";
 import { api } from "./api";
 import { useI18n } from "./i18n";
 import type { Run } from "./serialPlan";
@@ -7,6 +9,7 @@ import type { Run } from "./serialPlan";
 export type Profile = {
   name: string;
   aliases: string[];
+  connections: Record<string, Citation[]>;
   history: { date: string; part: number; source: string; quote: string; fragment: boolean; together: string[] }[];
 };
 
@@ -21,19 +24,25 @@ export function SerialProfiles({ paper, run, format, close }: Props) {
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [choice, setChoice] = useState<string[]>([]);
+  const [map, setMap] = useState(false);
   const [oldest, setOldest] = useState(false);
   useEffect(() => {
     if (!through) return;
     let live = true;
-    api.serialProfiles(paper, run.revision, through).then(
-      (profiles) => {
-        if (live) setCast(profiles);
-      },
-      (e) => {
-        if (live) setError(String(e));
-      },
+    const timer = setTimeout(
+      () =>
+        api.serialProfiles(paper, run.revision, through).then(
+          (profiles) => {
+            if (live) setCast(profiles);
+          },
+          (e) => {
+            if (live) setError(String(e));
+          },
+        ),
+      65,
     );
     return () => {
+      clearTimeout(timer);
       live = false;
     };
   }, [paper, run.revision, through]);
@@ -63,6 +72,17 @@ export function SerialProfiles({ paper, run, format, close }: Props) {
           </small>
           <h2>{t("cast.title")}</h2>
         </div>
+        {through && (
+          <button
+            onClick={() => {
+              if (person) choose(person);
+              setQuery("");
+              setMap(!map);
+            }}
+          >
+            {t(map ? "links.profile" : "links.title")}
+          </button>
+        )}
         <button onClick={close}>{t("cast.back")}</button>
       </header>
       {!through ? (
@@ -83,6 +103,19 @@ export function SerialProfiles({ paper, run, format, close }: Props) {
             <button aria-label={t("cast.earlier")} disabled={index === 0} onClick={() => move(dates[index - 1])}>
               ←
             </button>
+            {map && (
+              <input
+                className="relations-range"
+                type="range"
+                aria-label={t("cast.through")}
+                aria-valuetext={format(through)}
+                min={0}
+                max={dates.length - 1}
+                value={index}
+                disabled={dates.length === 1}
+                onChange={(e) => move(dates[+e.target.value])}
+              />
+            )}
             <button aria-label={t("cast.later")} disabled={index === dates.length - 1} onClick={() => move(dates[index + 1])}>
               →
             </button>
@@ -92,6 +125,15 @@ export function SerialProfiles({ paper, run, format, close }: Props) {
             <p role="alert">{error}</p>
           ) : !cast ? (
             <p role="status">{t("cast.loading")}</p>
+          ) : map && person ? (
+            <SerialConnections
+              key={through + person.name}
+              cast={cast}
+              person={person}
+              through={through}
+              choose={choose}
+              format={format}
+            />
           ) : (
             <div className="cast-grid">
               <div className="cast-list">

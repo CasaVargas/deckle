@@ -73,7 +73,8 @@ finish. Deckle sets one each morning:
   Preview the calendar in story or book order. Catch up with character cards and
   excerpts from the preceding issue. Local Ollama can select the excerpts.
   Open **Who’s who** for character profiles you can rewind to any issue
-  you’ve read. Open **Story map** to follow places as they appear and search
+  you’ve read. In **Connections**, follow a line between two characters to see
+  where the book names them together. Open **Story map** to follow places as they appear and search
   the timeline for the passages that mention them. Missed a week? Save the installments since your bookmark in a catch-up
   EPUB. The full collection opens on the final date.
 - **[Sunday Magazine](docs/daily.md#sunday-magazine).** Make a cover, write features

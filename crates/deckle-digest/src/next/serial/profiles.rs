@@ -11,6 +11,16 @@ pub struct Profile {
     name: String,
     aliases: BTreeSet<String>,
     history: Vec<Mention>,
+    // Each unordered edge lives on the alphabetically first profile.
+    connections: BTreeMap<String, Vec<Citation>>,
+}
+
+#[derive(Serialize)]
+struct Citation {
+    date: NaiveDate,
+    part: usize,
+    source: String,
+    quote: String,
 }
 
 #[derive(Serialize)]
@@ -179,6 +189,7 @@ fn build(parts: &[Part]) -> Result<Vec<Profile>, String> {
                     name: name.clone(),
                     aliases: BTreeSet::new(),
                     history: Vec::new(),
+                    connections: BTreeMap::new(),
                 });
                 if name != variant && !who.aliases.iter().any(|a| a.eq_ignore_ascii_case(variant)) {
                     who.aliases.insert(variant.into());
@@ -222,7 +233,11 @@ fn build(parts: &[Part]) -> Result<Vec<Profile>, String> {
                 });
                 let mut together = Vec::new();
                 if sentence.is_some() {
-                    for other in pattern.find_iter(quote).map(|m| &forms[m.as_str()]) {
+                    for hit in pattern.find_iter(quote) {
+                        if p[..offset(quote) + hit.start()].ends_with("Castle ") {
+                            continue;
+                        }
+                        let other = &forms[hit.as_str()];
                         if other != name && !together.contains(other) {
                             together.push(other.clone());
                         }
@@ -240,6 +255,21 @@ fn build(parts: &[Part]) -> Result<Vec<Profile>, String> {
                     together,
                     fragment: sentence.is_none(),
                 };
+                // Collect all pairs before selecting the daily profile highlight.
+                for other in &mention.together {
+                    if name >= other {
+                        continue;
+                    }
+                    let evidence = who.connections.entry(other.clone()).or_default();
+                    if evidence.last().is_none_or(|c| c.date != part.date) {
+                        evidence.push(Citation {
+                            date: part.date,
+                            part: index + 1,
+                            source: mention.source.clone(),
+                            quote: mention.quote.clone(),
+                        });
+                    }
+                }
                 // One cited passage per issue. Prefer shared evidence.
                 if let Some(old) = who.history.last_mut().filter(|x| x.date == part.date) {
                     let score = |m: &Mention| {
@@ -268,6 +298,51 @@ fn build(parts: &[Part]) -> Result<Vec<Profile>, String> {
 mod tests {
     use super::super::{Run, Selection, bookmark, load, prepare_mode};
     use super::*;
+
+    #[test]
+    fn pairs_survive_daily_highlight_selection_and_count_each_issue_once() {
+        let part = |day, text: &str| Part {
+            date: NaiveDate::from_ymd_opt(2001, 5, day).unwrap(),
+            paragraphs: vec![text.into()],
+            ..Default::default()
+        };
+        let people = build(&[
+            part(
+                1,
+                "Dr. Reed greeted Mr. Vale at the station. Dr. Reed greeted Mr. Vale once again.",
+            ),
+            part(
+                1,
+                "Dr. Reed met Lady North at noon. Dr. Reed approached Castle Dracula.",
+            ),
+            part(
+                2,
+                "Mr. Vale introduced Dr. Reed to Count Dracula. Lady North left at noon.",
+            ),
+            part(3, "Dr. Reed and Lady North"),
+        ])
+        .unwrap();
+        let links: Vec<_> = people
+            .iter()
+            .flat_map(|p| p.connections.iter().map(|(n, c)| (&p.name, n, c)))
+            .collect();
+        assert_eq!(links.len(), 4);
+        assert!(links.iter().all(|(a, b, _)| a < b));
+        let reed = people.iter().find(|p| p.name == "Dr. Reed").unwrap();
+        assert_eq!(reed.connections["Mr. Vale"].len(), 2);
+        let north = &reed.connections["Lady North"];
+        assert_eq!(north.len(), 1);
+        assert_eq!(north[0].part, 2);
+        assert_eq!(
+            people
+                .iter()
+                .find(|p| p.name == "Count Dracula")
+                .unwrap()
+                .connections["Dr. Reed"][0]
+                .part,
+            3
+        );
+    }
 
     #[test]
     fn a_later_alias_and_a_future_character_cannot_change_a_rewind() {
@@ -407,5 +482,49 @@ mod tests {
         }
         assert!(profiles(&cfg, r, day(9, 26)).is_err());
         assert_eq!(load(&cfg).unwrap().revision, r);
+        let opening = serde_json::to_value(profiles(&cfg, r, day(5, 3)).unwrap()).unwrap();
+        let final_rev = bookmark(&cfg, r, Some(day(11, 6))).unwrap().revision;
+        for (through, pairs, lucy) in [
+            (day(5, 3), 0, 0),
+            (day(5, 7), 1, 0),
+            (day(5, 12), 3, 1),
+            (day(9, 25), 22, 8),
+            (day(11, 6), 37, 9),
+        ] {
+            let cast = profiles(&cfg, final_rev, through).unwrap();
+            let mut total = 0;
+            let mut neighbours = 0;
+            for a in &cast {
+                for (name, history) in &a.connections {
+                    total += 1;
+                    assert!(&a.name < name);
+                    let b = cast.iter().find(|p| &p.name == name).unwrap();
+                    if a.name == "Miss Lucy Westenra" || b.name == "Miss Lucy Westenra" {
+                        neighbours += 1;
+                    }
+                    assert!(!history.is_empty());
+                    assert!(history.windows(2).all(|w| w[0].date < w[1].date));
+                    for c in history {
+                        let part = &run.parts[c.part - 1];
+                        assert!(part.date == c.date && c.date <= through);
+                        assert!(part.paragraphs.iter().any(|p| p.contains(&c.quote)));
+                        for person in [a, b] {
+                            assert!(
+                                c.quote.contains(&person.name)
+                                    || person.aliases.iter().any(|alias| c
+                                        .quote
+                                        .to_lowercase()
+                                        .contains(&alias.to_lowercase()))
+                            );
+                        }
+                    }
+                }
+            }
+            assert_eq!((total, neighbours), (pairs, lucy), "{through}");
+        }
+        assert_eq!(
+            opening,
+            serde_json::to_value(profiles(&cfg, final_rev, day(5, 3)).unwrap()).unwrap()
+        );
     }
 }

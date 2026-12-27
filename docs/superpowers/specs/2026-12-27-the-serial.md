@@ -182,3 +182,42 @@ Build only from that inclusive prefix. No whole-book place index or AI.
   the arrival of the Demeter log and later sea passages, clustered dates
   and all 198 timeline entries. Assert the absence of future-only evidence
   across server cutoffs and rewinds. Capture Chromium states in PR 393.
+
+### 0.18 — Character relationship map
+
+Open **Connections** inside **Who’s who**. Keep the same issue and
+selected character when switching between the profile and map. Let the
+reader step, scrub or jump between read issues without moving the bookmark.
+Clear the search and selected passage on date changes. Resolve a prior
+selection only against names present in that issue’s response.
+
+- Build from the existing server-validated profile prefix. Extract pairs
+  before choosing each profile’s daily highlight. A line requires two
+  distinct recognized names in one complete sentence. Ignore fragments,
+  castle references and self-links. Never assign a role, allegiance or
+  family relationship. Recognition and alias matching remain heuristic.
+- Keep one verbatim citation per unordered pair per issue with the date,
+  original part number and document. Weight links by distinct issues.
+  Identify links first seen in the chosen issue. Never use future names,
+  quotes, layout weights or a whole-book graph.
+- Put the chosen character at the centre, show direct connections and
+  links among those neighbours. Keep crowded maps readable with pages
+  and expose every link as a keyboard-accessible control. Select a link
+  for dated evidence, then follow either endpoint. Support isolated
+  characters, empty results and narrow screens.
+- Test multiple links in one issue, repeat mentions, absent evidence,
+  alias changes and rewind. Replay Gutenberg Dracula from the May 3
+  opening to November 6. Verify citations against the original parts
+  and compare early responses before and after reading later issues.
+  Embed Chromium captures in PR 393 with later passages collapsed.
+
+### PR 393 — Restore the dependency audit
+
+Remove both transitive zbus versions flagged by RUSTSEC-2026-0724
+without an advisory exception or workflow change. Keep the existing
+HTTPS-only desktop link policy in the native process. Keep keyring 3.6.3,
+its native Apple and Windows providers, the synchronous Unix Secret
+Service provider, crypto-rust and its encrypted session selection. Remove
+only the unused async provider from dependency resolution. Verify the
+lockfile, Linux features, URL policy and cargo audit without accessing
+any real credential store.

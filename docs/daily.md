@@ -151,6 +151,26 @@ and recurring names, up to 256 candidate names. It can miss someone or
 confuse similar names. The printed character cards still focus on recent
 parts. You can open profiles even with those cards switched off.
 
+**Connections.** In **Who’s who**, find a character and select
+**Connections**. The character is in the centre. Solid lines connect
+them to people named in the same sentence. Dotted lines connect people
+around them. The selected line turns rust red. Choose a name to move
+that person to the centre, or use the list above the map. The arrows
+beside the connection count page through larger circles six names at a time.
+
+Select a line, its number or a button under **Named together** to read
+the passages. Each number counts distinct issues with evidence for that
+pair. A thicker line means more issues. The map keeps one passage per
+pair per issue, even when the profile highlights a different passage.
+**New** marks a pair whose earliest matching passage is in this issue.
+**All pairs** counts every pair found through the selected date.
+
+Use the slider to rewind and **View profile** to return to the selected
+character. Name matching can change as you read. A later introduction can
+help Deckle recognize a name in an earlier passage. Rewinding removes that
+later context. Lines don’t tell you how the characters feel about each
+other or whether they have met.
+
 **Collected edition.** On the last scheduled date, reopen The Serial and
 choose **Save collected EPUB**. The book includes the run’s cover, paper,
 dates, linked contents, story and closing imprint. It leaves out the daily
