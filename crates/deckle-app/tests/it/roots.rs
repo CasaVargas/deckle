@@ -76,6 +76,14 @@ fn commands_refuse_paths_outside_the_roots_and_touch_nothing() {
         json!({ "target": { "kind": "folder", "path": s(&f.root) }, "into": s(&f.outside) }),
     );
     refused(&f, "inspect_books", json!({ "paths": [secret] }));
+    let design =
+        json!({"imprint":"Press","plate":0,"green":false,"initials":true,"illustrated":true});
+    refused(&f, "directors_cut", json!({"path":secret,"design":design}));
+    refused(
+        &f,
+        "directors_cut",
+        json!({"path":s(&f.root),"design":design,"to":secret,"fingerprint":"stale"}),
+    );
     refused(&f, "book_preflight", json!({ "path": secret }));
     refused(&f, "library_read_details", json!({ "dir": s(&f.outside) }));
     refused(
@@ -346,6 +354,7 @@ const CHECKED: &[&str] = &[
     "daily_serial",
     "serial_collect",
     "bind_books",
+    "directors_cut",
     "book_preflight",
     "cookbook_add",
     "cookbook_preview",

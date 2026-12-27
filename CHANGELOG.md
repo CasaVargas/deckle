@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The Director’s Cut (0.19).** Turn a reflowable EPUB into a Victorian Gothic
+  collector’s edition in Books. Choose the cloth, engraving and imprint, add
+  an editor’s note, and compare the original with the new design before saving
+  a separate EPUB.
+
 - **The Serial.** Schedule a novel by chapter, reading time or dates found in
   its diary entries. Preview the reading calendar or keep the author’s order.
   Catch up with excerpts and recent character cards. Local Ollama can pick

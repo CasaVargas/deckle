@@ -155,6 +155,10 @@ Browse by cover or group books by series to see which volumes are missing. Drop 
 **To send**, select your reader and press **Send**. Deckle prepares EPUBs, Word documents,
 PDFs and notes for the reader you chose.
 
+**[The Director’s Cut](docs/books.md#the-directors-cut)** makes a collector’s edition from a
+reflowable EPUB. Compare the original with a Victorian Gothic binding and illustrated
+chapter opening, then save a separate book.
+
 For a Kindle, Deckle can add:
 
 - **Enhanced Typesetting (KFX)**, with approximate page numbers.
