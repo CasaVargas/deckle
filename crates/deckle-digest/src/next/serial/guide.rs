@@ -128,7 +128,7 @@ pub(super) fn recap(parts: &[Part]) -> String {
     chosen.join(" … ")
 }
 
-fn bare(name: &str) -> &str {
+pub(super) fn bare(name: &str) -> &str {
     let Some((title, rest)) = name.split_once(' ') else {
         return name;
     };
@@ -152,7 +152,7 @@ fn bare(name: &str) -> &str {
     }
 }
 
-fn aliases(a: &str, b: &str) -> bool {
+pub(super) fn aliases(a: &str, b: &str) -> bool {
     let x = bare(a);
     let y = bare(b);
     if x == y {
@@ -172,7 +172,7 @@ fn aliases(a: &str, b: &str) -> bool {
         && (x.ends_with(&format!(" {y}")) || y.ends_with(&format!(" {x}")))
 }
 
-fn characters(
+pub(super) fn characters(
     part: &Part,
     number: usize,
     counts: &mut std::collections::BTreeSet<String>,

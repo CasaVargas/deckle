@@ -109,6 +109,26 @@ your bookmark in place. To correct it, choose another date and save your
 place. To remove it, choose **From the beginning** and **Clear bookmark**.
 Replacing or stopping the run also clears its bookmark.
 
+**Who’s who.** Save your place under **Catch-up edition**, then open
+**Who’s who** at the top of The Serial. Pick a character or search for a
+name you remember. Each profile shows the first and latest mentions Deckle
+found, how many issues mention the person and one passage per issue.
+The date, part number and document title tell you where to find it.
+Names under **Named together** open other profiles from the same sentence.
+A shared sentence doesn’t establish a relationship.
+
+Use **Story through** or the arrows to revisit an earlier issue. Deckle
+builds the list from the start of your saved run through that date,
+including every part on that day. Moving back hides names, aliases and
+passages learned later. Your bookmark stays put. Mark an issue read only
+when you’ve finished all its parts. If you use calendar order, the evidence
+follows your schedule, which can differ from the author’s order.
+
+Matching runs locally without an AI model. It looks for English titles
+and recurring names, up to 256 candidate names. It can miss someone or
+confuse similar names. The printed character cards still focus on recent
+parts. You can open profiles even with those cards switched off.
+
 **Collected edition.** On the last scheduled date, reopen The Serial and
 choose **Save collected EPUB**. The book includes the run’s cover, paper,
 dates, linked contents, story and closing imprint. It leaves out the daily

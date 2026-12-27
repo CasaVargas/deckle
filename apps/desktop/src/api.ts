@@ -173,6 +173,8 @@ export const api = {
     listen<RunResult>("daily-finished", cb),
   scheduleGet: () => invoke<ScheduleStatus>("schedule_get"),
   scheduleSet: (at: string | null, paper: string | null = null) => invoke<ScheduleStatus>("schedule_set", { at, paper }),
+  serialProfiles: (paper: string | null, revision: number, through: string) =>
+    invoke<import("./SerialProfiles").Profile[]>("serial_profiles", { paper, revision, through }),
   serialCollect: (paper: string | null, revision: number, to: string, range?: import("./serialPlan").CatchRange) =>
     invoke<void>("serial_collect", { paper, revision, to, range: range ?? null }),
   dailySerial: (paper: string | null, change: import("./serialPlan").SerialAction) =>

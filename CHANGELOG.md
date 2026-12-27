@@ -7,6 +7,9 @@
   Catch up with excerpts and recent character cards. Local Ollama can pick
   sentences from the previous issue. Deckle verifies each pick against the
   book and restores the default excerpts if verification fails.
+  Follow characters in **Who’s who** with dated passages, name variants
+  and links between people mentioned together. Rewind to an earlier issue
+  without changing your bookmark.
   Bookmark your last issue and save missed installments in a catch-up EPUB
   with linked contents, recaps and character cards. The full collection opens
   on the final date.

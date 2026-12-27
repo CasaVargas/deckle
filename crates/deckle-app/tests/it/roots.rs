@@ -299,6 +299,7 @@ const NO_PATHS: &[&str] = &[
     "recipe_bookmarklet",
     "schedule_get",
     "schedule_set",
+    "serial_profiles",
     "set_device_options",
     "set_illustrations_key",
     "set_kindle_paper",

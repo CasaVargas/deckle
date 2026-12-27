@@ -332,6 +332,15 @@ pub fn daily_serial(paper: Option<String>, change: SerialAction) -> Result<seria
     }
 }
 
+pub fn serial_profiles(
+    paper: Option<String>,
+    revision: u64,
+    through: deckle_digest::chrono::NaiveDate,
+) -> Result<Vec<serial::Profile>, String> {
+    let cfg = config_at(&digest_path(), paper.as_deref())?;
+    serial::profiles(&cfg, revision, through)
+}
+
 pub fn serial_collect(
     paper: Option<String>,
     revision: u64,

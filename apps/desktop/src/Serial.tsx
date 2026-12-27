@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { platform } from "./platform";
 import { SerialCatchUp } from "./SerialCatchUp";
+import { SerialProfiles } from "./SerialProfiles";
 import { SerialCalendar } from "./SerialCalendar";
 import { api } from "./api";
 import type { PenProps } from "./EditorsPen";
@@ -13,6 +14,7 @@ import "./serial.css";
 export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "config">) {
   const { t, locale } = useI18n();
   const [books, setBooks] = useState<CatalogEntry[]>([]);
+  const [profiles, setProfiles] = useState(false);
   const [active, setActive] = useState<Run>();
   const [draft, setDraft] = useState<Run>();
   const [path, setPath] = useState("");
@@ -30,6 +32,8 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState(false);
   useEffect(() => {
+    setProfiles(false);
+    setActive(undefined);
     let live = true;
     Promise.all([api.dailySerial(paper, { kind: "read" }), api.libraryCatalog(null)]).then(
       ([run, catalog]) => {
@@ -152,6 +156,16 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
     new Date(date + "T12:00:00").toLocaleDateString(DATE_LOCALE[locale], { month: "short", day: "numeric", year: "numeric" });
   const hasRun = active.parts.length > 0;
   const status = draft ? t("serial.preview") : active.complete ? t("serial.finished") : t("serial.scheduled");
+  if (profiles && hasRun)
+    return (
+      <SerialProfiles
+        key={paper + String(active.revision)}
+        paper={paper}
+        run={active}
+        format={format}
+        close={() => setProfiles(false)}
+      />
+    );
   const controls = (
     <>
       <label>
@@ -222,6 +236,11 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
           <small>{next.date}</small>
           <h2>{t("serial.title")}</h2>
         </div>
+        {hasRun && !draft && (
+          <button disabled={busy || disabled} onClick={() => setProfiles(true)}>
+            {t("cast.title")}
+          </button>
+        )}
         {active.complete && !draft && (
           <button className="primary" disabled={busy || disabled} onClick={() => collect(active)}>
             {t("serial.export")}

@@ -125,3 +125,32 @@ device telemetry, network generation, automatic sending or rescheduling.
   September 25. Verify all links and text, aid boundaries, no later story,
   bookmark persistence, restore and unchanged schedule. Capture inline PR
   screenshots of planning, progress and the actual EPUB.
+
+### 0.18 — Evolving character profiles
+
+Open **Who’s who** from a scheduled Serial to see what the book has told
+you through your saved bookmark. Keep the five-part reminder cards for
+the paper. Give the reader a separate, persistent history in Daily, even
+when a character has dropped off those cards.
+
+- Use the saved read-through issue, never delivery, the currently selected
+  preview, today's date alone or completion of the publication schedule.
+  Without a bookmark, show how to set one. Hide upcoming rows, openings,
+  the ordinary calendar and future character names in this view.
+- Rewind to any read issue without changing progress. Rebuild the cast from
+  that inclusive prefix only, including every part of its last date.
+  Validate paper, revision, saved bookmark, release and issue membership
+  server-side. Drop stale results while switching dates or papers.
+- Find people locally using existing X-Ray recognition and English titled
+  names. Combine supported spelling variants conservatively, preserving
+  the original wording. Never use a full-book index, a future alias or a
+  model-generated biography. Name matching may miss people.
+- Show searchable names, known variants, first and latest mentions,
+  number of issues, a dated history with part citations and the document
+  source, and links between characters named in the same sentence. Cite
+  the sentence itself. Shared text alone cannot establish a relationship.
+- Test the unmodified Gutenberg Dracula across early, middle and later
+  dates, including the expansion from Mr. Hawkins to Mr. Peter Hawkins.
+  Verify quotations against source paragraphs, rewind, grouped dates,
+  stale or future requests, a future-only canary and prefix equivalence.
+  Capture the running app at multiple checkpoints in PR 393.
