@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { Serial } from "./Serial";
 import { SundayMagazine } from "./SundayMagazine";
 import { EditorsPen } from "./EditorsPen";
 // The Daily tab (Daily design §5c, Daily tab redesign §2–3), in tabs: Next edition (the paper so
@@ -73,6 +74,10 @@ export default function DailyView({
 }) {
   const caps = useCapabilities();
   const t = useT();
+  const labels: Partial<Record<Room, string>> = {
+    today: t("edition.next"), press: t("pressRoom.title"), desk: t("desk.title"),
+    magazine: t("mag.title"), pen: t("pen.title"), design: t("studio.title"),
+  };
   const [state, setState] = useState<DailyState | null>(null);
   const [draft, setDraft] = useState<DailyConfig | null>(null);
   // Saving as you go (Daily tab redesign §4): the newest edit is in draftRef; `seq` counts edits,
@@ -602,7 +607,7 @@ export default function DailyView({
         {switcher}
         {ROOMS.map((r) => (
           <button key={r.key} disabled={pressBusy} className={room === r.key ? "on" : ""} aria-current={room === r.key ? "page" : undefined} onClick={() => { setPhotoPiece(undefined); setRoom(r.key); }}>
-            {r.key === "today" ? t("edition.next") : r.key === "press" ? t("pressRoom.title") : r.key === "desk" ? t("desk.title") : r.key === "magazine" ? t("mag.title") : r.key === "pen" ? t("pen.title") : r.key === "design" ? t("studio.title") : r.title}
+            {"titleKey" in r ? t(r.titleKey) : labels[r.key] ?? r.title}
           </button>
         ))}
       </nav>
@@ -789,6 +794,7 @@ export default function DailyView({
             initialScreen={draft.remarkable?.enabled ? draft.remarkable.screen : draft.export?.find(e => e.format === "pdf")?.screen ?? "a5"}
             disabled={planLocked || editing || !!running || pressBusy} edit={() => setRoom("today")} />
           : <p role="status">{t("proof.loading")}</p>)}
+        {room === "serial" && (next ? <Serial key={paper} paper={arg} next={next} onSaved={loadNext} disabled={planLocked || editing || !!running || pressBusy} /> : <p role="status">{t("proof.loading")}</p>)}
         {room === "magazine" && (next ? <SundayMagazine photoPiece={photoPiece} config={draft} key={paper} paper={arg} next={next} onSaved={loadNext} disabled={planLocked || editing || !!running || pressBusy} /> : <p role="status">{t("proof.loading")}</p>)}
         {room === "pen" && (next ? <EditorsPen config={draft} photoPiece={photoPiece} key={paper} paper={arg} next={next} onSaved={loadNext} disabled={planLocked || editing || !!running || pressBusy} /> : <p role="status">{t("proof.loading")}</p>)}
         {room === "desk" && (next ?

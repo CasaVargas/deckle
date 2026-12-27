@@ -173,6 +173,16 @@ export const api = {
     listen<RunResult>("daily-finished", cb),
   scheduleGet: () => invoke<ScheduleStatus>("schedule_get"),
   scheduleSet: (at: string | null, paper: string | null = null) => invoke<ScheduleStatus>("schedule_set", { at, paper }),
+  serialEvidence: (paper: string | null, revision: number, through: string, action: import("./evidence").Action) =>
+    invoke<import("./evidence").Board>("serial_evidence", { paper, revision, through, action }),
+  serialAtlas: (paper: string | null, revision: number, through: string) =>
+    invoke<import("./serialMap").Event[]>("serial_atlas", { paper, revision, through }),
+  serialProfiles: (paper: string | null, revision: number, through: string) =>
+    invoke<import("./SerialProfiles").Profile[]>("serial_profiles", { paper, revision, through }),
+  serialCollect: (paper: string | null, revision: number, to: string, range?: import("./serialPlan").CatchRange) =>
+    invoke<void>("serial_collect", { paper, revision, to, range: range ?? null }),
+  dailySerial: (paper: string | null, change: import("./serialPlan").SerialAction) =>
+    invoke<import("./serialPlan").Run>("daily_serial", { paper, change }),
   dailyMagazine: (paper: string | null, change: MagazineAction & { revision: number; date: string }) =>
     invoke<PenBook>("daily_magazine", { paper, change }),
   dailyPen: (paper: string | null, change: PenChange | null = null) => invoke<PenBook>("daily_pen", { paper, change }),

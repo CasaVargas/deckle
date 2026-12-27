@@ -7,6 +7,20 @@ use std::sync::Mutex;
 
 use tauri::Manager;
 
+// Enforce the former opener scope in the host, before invoking the OS.
+fn checked_link(raw: &str) -> Result<tauri::Url, String> {
+    let url = tauri::Url::parse(raw).map_err(|_| "Invalid URL")?;
+    if url.scheme() != "https" || url.host_str().is_none() || !raw.starts_with("https://") {
+        return Err("Only HTTPS links are allowed".into());
+    }
+    Ok(url)
+}
+
+#[tauri::command]
+fn open_https(url: String) -> Result<(), String> {
+    open::that_detached(checked_link(&url)?.as_str()).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // EPUBs passed on the command line (or dropped on the app icon) open in the list;
@@ -22,7 +36,6 @@ pub fn run() {
     };
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
@@ -45,6 +58,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            open_https,
             wrap::app_version,
             wrap::capabilities,
             wrap::take_preloaded_books,
@@ -194,6 +208,11 @@ pub fn run() {
             wrap::shelf_forget,
             wrap::shelf_set,
             wrap::daily_edit,
+            wrap::serial_evidence,
+            wrap::serial_atlas,
+            wrap::serial_profiles,
+            wrap::serial_collect,
+            wrap::daily_serial,
             wrap::daily_magazine,
             wrap::daily_pen,
             wrap::pen_drop,
@@ -207,4 +226,22 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running Deckle");
+}
+
+#[test]
+fn desktop_links_only_accept_https() {
+    assert_eq!(
+        checked_link("https://example.org/a b").unwrap().as_str(),
+        "https://example.org/a%20b"
+    );
+    for raw in [
+        "https://",
+        "https:relative",
+        "file:///tmp/test",
+        "http://example.org",
+        "javascript:void(0)",
+        "--help",
+    ] {
+        assert!(checked_link(raw).is_err());
+    }
 }

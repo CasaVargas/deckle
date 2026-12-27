@@ -299,6 +299,9 @@ const NO_PATHS: &[&str] = &[
     "recipe_bookmarklet",
     "schedule_get",
     "schedule_set",
+    "serial_evidence",
+    "serial_atlas",
+    "serial_profiles",
     "set_device_options",
     "set_illustrations_key",
     "set_kindle_paper",
@@ -323,8 +326,25 @@ const NO_PATHS: &[&str] = &[
     "wireless_status",
 ];
 
+#[test]
+fn serial_requires_a_book_inside_the_server_roots() {
+    let f = fixture();
+    refused(
+        &f,
+        "serial_collect",
+        json!({"paper":null,"revision":1,"to":s(&f.outside.join("output.epub"))}),
+    );
+    refused(
+        &f,
+        "daily_serial",
+        json!({"paper":null,"change":{"kind":"prepare","start":"2027-01-01","minutes":0,"path":s(&f.outside.join("secret.epub"))}}),
+    );
+}
+
 /// Commands that take a path (or a target folder, or a saved folder) and check it.
 const CHECKED: &[&str] = &[
+    "daily_serial",
+    "serial_collect",
     "bind_books",
     "book_preflight",
     "cookbook_add",

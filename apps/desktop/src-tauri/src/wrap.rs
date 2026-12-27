@@ -89,6 +89,50 @@ pub fn morgue_open(date: String) -> Result<(), String> {
 // ---- next ---------------------------------------------------------------------------
 
 #[tauri::command]
+pub async fn serial_evidence(
+    paper: Option<String>,
+    revision: u64,
+    through: deckle_digest::chrono::NaiveDate,
+    action: deckle_digest::next::serial::evidence::Action,
+) -> Result<deckle_digest::next::serial::evidence::Board, String> {
+    blocking(move || deckle_app::next::serial_evidence(paper, revision, through, action)).await
+}
+#[tauri::command]
+pub async fn serial_atlas(
+    paper: Option<String>,
+    revision: u64,
+    through: deckle_digest::chrono::NaiveDate,
+) -> Result<Vec<deckle_digest::next::serial::Event>, String> {
+    blocking(move || deckle_app::next::serial_atlas(paper, revision, through)).await
+}
+#[tauri::command]
+pub async fn serial_profiles(
+    paper: Option<String>,
+    revision: u64,
+    through: deckle_digest::chrono::NaiveDate,
+) -> Result<Vec<deckle_digest::next::serial::Profile>, String> {
+    blocking(move || deckle_app::next::serial_profiles(paper, revision, through)).await
+}
+
+#[tauri::command]
+pub async fn serial_collect(
+    paper: Option<String>,
+    revision: u64,
+    to: String,
+    range: Option<deckle_digest::next::serial::CatchUp>,
+) -> Result<(), String> {
+    blocking(move || deckle_app::next::serial_collect(paper, revision, to, range)).await
+}
+
+#[tauri::command]
+pub async fn daily_serial(
+    paper: Option<String>,
+    change: deckle_app::next::SerialAction,
+) -> Result<deckle_digest::next::serial::View, String> {
+    blocking(move || deckle_app::next::daily_serial(paper, change)).await
+}
+
+#[tauri::command]
 pub async fn daily_magazine(
     paper: Option<String>,
     change: deckle_digest::next::magazine::Change,

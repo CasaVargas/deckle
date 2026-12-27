@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+- **The Serial.** Schedule a novel by chapter, reading time or dates found in
+  its diary entries. Preview the reading calendar or keep the author’s order.
+  Catch up with excerpts and recent character cards. Local Ollama can pick
+  sentences from the previous issue. Deckle verifies each pick against the
+  book and restores the default excerpts if verification fails.
+  Follow characters in **Who’s who** with dated passages, name variants
+  and links between people mentioned together. Rewind to an earlier issue
+  without changing your bookmark. Open **Connections** to explore a
+  character’s circle, see how often two names appear together and read
+  the passages behind each link. The offline **Story map** shows places
+  mentioned through that issue. Select a pin to read the dated passages
+  or search the timeline, including parts without a known location.
+  Pin a passage, character, object or event to the **Evidence board**.
+  Connect clues, write your own theories and look for other mentions.
+  Rewind to see the notes and threads you had at an earlier issue.
+  Bookmark your last issue and save missed installments in a catch-up EPUB
+  with linked contents, recaps and character cards. The full collection opens
+  on the final date.
+
+- **Desktop dependencies.** Keep external links HTTPS-only and retain
+  encrypted Secret Service sessions on Linux while removing two affected
+  versions of zbus (RUSTSEC-2026-0724).
+
 - **Odd books import instead of stopping.** A MOBI book with the character U+E000 in its text,
   an EPUB whose date is written in another script (such as `日本語の日付`) when made into a
   Kindle book, and a book whose identifier is ten letters like `ééééé` each stopped with a
