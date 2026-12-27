@@ -3,6 +3,36 @@
 The README has the overview. This page lists everything Deckle turns into a book, and the book
 styles.
 
+## The Director’s Cut
+
+In **Books**, select an EPUB and choose **Edit details → Director’s Cut**.
+The same tab is available from the book’s details in **To send**.
+
+1. Choose oxblood or forest cloth and one of three engraved landscapes.
+   The binding and title page share the same picture and imprint.
+2. Set the chapter illustrations and drop caps independently. Edit or clear
+   the optional note. Bram Stoker’s *Dracula* starts with a short introduction.
+   **Remember design** keeps the settings on this device without the note.
+3. Compare the binding, title page and first matching opening. The preview
+   quotes the source in a sandbox without running book scripts or loading
+   its styles. The saved book keeps the original markup and styles, so
+   spacing and pagination can vary by reader.
+4. Choose **Save new EPUB**. Pick an unused filename on desktop. The web
+   app downloads a copy from Deckle/Exports. The source is never replaced.
+
+The design includes patterned endpapers, three recurring AI-generated
+plates, Old Standard and Pirata One, and a colophon with font licenses.
+Everything runs locally. The original cover stays in the package.
+The Gutenberg cover wrapper moves to the back of the book.
+
+Use unsigned, unencrypted reflowable EPUBs. The exporter looks for numbered
+or chapter headings followed by prose in the same section. It reports the
+number it found and stops if none match. Fixed layouts, encrypted resources
+(including obfuscated fonts), and previously restyled copies are unsupported.
+Reader overrides can hide publisher fonts, colors and drop caps.
+
+![Gutenberg Dracula compared with the Victorian Gothic binding](screenshots/directors-cut/covers.png)
+
 ## What a book gets
 
 - **Enhanced Typesetting (KFX).** Kindle Previewer makes a KPF; Deckle packs it into the monolithic

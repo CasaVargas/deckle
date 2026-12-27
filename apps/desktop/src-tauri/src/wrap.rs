@@ -1179,3 +1179,13 @@ pub async fn pen_drop(path: PathBuf) -> Result<String, String> {
     })
     .await
 }
+
+#[tauri::command]
+pub async fn directors_cut(
+    path: String,
+    design: deckle_digest::directors_cut::Design,
+    to: Option<String>,
+    fingerprint: Option<String>,
+) -> Result<deckle_digest::directors_cut::Proof, String> {
+    blocking(move || deckle_app::books::directors_cut(path, design, to, fingerprint)).await
+}

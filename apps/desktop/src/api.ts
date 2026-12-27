@@ -23,6 +23,8 @@ export function coverRequest(c: CoverChoice | null): CoverRequest {
 }
 
 export const api = {
+  directorsCut: (path: string, design: import("./cutDesign").Design, to: string | null = null, fingerprint: string | null = null) =>
+    invoke<import("./cutDesign").Proof>("directors_cut", { path, design, to, fingerprint }),
   appVersion: () => invoke<string>("app_version"),
   capabilities: () => invoke<Capabilities>("capabilities"),
   takePreloadedBooks: () => invoke<string[]>("take_preloaded_books"),

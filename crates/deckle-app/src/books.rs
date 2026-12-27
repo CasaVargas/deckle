@@ -476,6 +476,20 @@ pub fn library_search(query: String) -> deckle_library::search::Report {
     deckle_library::search::collect(&deckle_library::config::default_path(), &targets, &query)
 }
 
+pub fn directors_cut(
+    path: String,
+    design: deckle_digest::directors_cut::Design,
+    to: Option<String>,
+    fingerprint: Option<String>,
+) -> Result<deckle_digest::directors_cut::Proof, String> {
+    let save = match (to.as_deref(), fingerprint.as_deref()) {
+        (Some(dest), Some(hash)) => Some((dest, hash)),
+        (None, None) => None,
+        _ => return Err("Preview the design before saving.".into()),
+    };
+    deckle_digest::directors_cut::create(&path, design, save)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

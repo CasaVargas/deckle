@@ -15,6 +15,7 @@ pub mod daemon;
 pub mod day;
 pub mod design;
 pub mod desk;
+pub mod directors_cut;
 pub mod editor;
 pub mod epub;
 pub mod export;

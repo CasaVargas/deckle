@@ -36,7 +36,7 @@ struct Fonts<'a> {
 }
 
 pub(crate) struct Canvas {
-    img: GrayImage,
+    pub(crate) img: GrayImage,
 }
 
 pub(crate) fn width_of(font: &FontRef, size: f32, text: &str) -> f32 {
@@ -127,7 +127,7 @@ impl Canvas {
         }
     }
 
-    fn centered(&mut self, font: &FontRef, size: f32, y: f32, text: &str, ink: u8) {
+    pub(crate) fn centered(&mut self, font: &FontRef, size: f32, y: f32, text: &str, ink: u8) {
         let w = width_of(font, size, text);
         self.text(
             font,

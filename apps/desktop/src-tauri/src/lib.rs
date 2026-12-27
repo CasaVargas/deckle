@@ -168,6 +168,7 @@ pub fn run() {
             wrap::library_catalog,
             wrap::library_search,
             wrap::library_covers,
+            wrap::directors_cut,
             wrap::book_preflight,
             wrap::cover_candidates,
             wrap::cover_fetch,
