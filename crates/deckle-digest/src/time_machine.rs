@@ -135,7 +135,11 @@ fn retrieve(
 
 pub fn read(paper: String, date: String, page: u32) -> Result<Page, String> {
     let agent = fetch::agent_with(
-        "Deckle/0.20 (https://github.com/CasaVargas/deckle)",
+        concat!(
+            "Deckle/",
+            env!("CARGO_PKG_VERSION"),
+            " (https://github.com/CasaVargas/deckle)"
+        ),
         25,
         true,
     );

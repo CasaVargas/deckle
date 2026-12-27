@@ -2,52 +2,56 @@
 
 ## Unreleased
 
-- **The Director’s Cut (0.19).** Turn a reflowable EPUB into a Victorian Gothic
-  collector’s edition in Books. Choose the cloth, engraving and imprint, add
-  an editor’s note, and compare the original with the new design before saving
-  a separate EPUB.
+## 0.18.0 — read a novel by diary date, design a collector’s edition and explore historical newspapers
 
-- **The Serial.** Schedule a novel by chapter, reading time or dates found in
-  its diary entries. Preview the reading calendar or keep the author’s order.
-  Catch up with excerpts and recent character cards. Local Ollama can pick
-  sentences from the previous issue. Deckle verifies each pick against the
-  book and restores the default excerpts if verification fails.
-  Follow characters in **Who’s who** with dated passages, name variants
-  and links between people mentioned together. Rewind to an earlier issue
-  without changing your bookmark. Open **Connections** to explore a
-  character’s circle, see how often two names appear together and read
-  the passages behind each link. The offline **Story map** shows places
-  mentioned through that issue. Select a pin to read the dated passages
-  or search the timeline, including parts without a known location.
-  Pin a passage, character, object or event to the **Evidence board**.
-  Connect clues, write your own theories and look for other mentions.
-  Rewind to see the notes and threads you had at an earlier issue.
-  Bookmark your last issue and save missed installments in a catch-up EPUB
-  with linked contents, recaps and character cards. The full collection opens
-  on the final date.
+### The Serial
 
-- **Desktop dependencies.** Keep external links HTTPS-only and retain
-  encrypted Secret Service sessions on Linux while removing two affected
-  versions of zbus (RUSTSEC-2026-0724).
+- Read a novel in installments by chapter, reading time or dates found in the text.
+  Try *Dracula* on the dates of its diary entries, preview the calendar or keep
+  the author’s order.
+- Catch up with spoiler-free recaps and character cards. Optional local Ollama
+  can select sentences from the previous installment. Deckle checks them
+  against the book and falls back to excerpts if verification fails.
+- Follow characters in **Who’s who**, explore **Connections** and open the
+  passages behind each link. Trace places on the offline **Story map** or
+  search the timeline. Rewind to any earlier issue without moving your bookmark.
+- Pin clues to the **Evidence board**, connect passages and record your theories.
+  Rewind to see what you knew at the time.
+- Bookmark your last issue and save missed installments as a catch-up EPUB.
+  The complete collected edition unlocks on the final date.
 
-- **Odd books import instead of stopping.** A MOBI book with the character U+E000 in its text,
-  an EPUB whose date is written in another script (such as `日本語の日付`) when made into a
-  Kindle book, and a book whose identifier is ten letters like `ééééé` each stopped with a
-  crash. They now import, the character kept and the date or identifier left out. An emoji in
-  an RTF file is kept, not dropped.
-- **MOBI books with many links import quickly.** A book with 60,000 links took 3 s and grew
-  with the square of their number, and 60,000 elements sharing one id took over a minute. Both
-  now take a fraction of a second.
-- **Fix details keeps translators, illustrators and editors.** Saving a book's details removed
-  every creator who wasn't an author. Only the authors are replaced now. Details read from a
-  book also pass the editor's own check: a full timestamp is read as its date, `en_US` as
-  `en-US`, and an ISBN that isn't one is left empty, so they no longer need retyping first.
-- **The Time Machine (0.20).** Open a historical first edition in Daily.
-  Browse four Chronicling America newspapers by date and page, zoom in,
-  search the machine transcription and bind selected pages into a separate EPUB.
-- **Sunday Magazine in the Daily.** Design a cover, arrange features, photo
-  essays and recurring columns, and include the supplement in a Sunday’s PDF
-  and EPUB with its own page numbers.
+### The Director’s Cut
+
+- Turn a reflowable EPUB into a Victorian Gothic collector’s edition in **Books**.
+  Choose oxblood or forest cloth, an engraving and an imprint. Add an editor’s
+  note, patterned endpapers, illustrated chapter openings and decorative initials.
+- Compare the binding, title page and opening with the original. Reuse your
+  design and save a separate EPUB without changing the source book.
+
+### The Time Machine
+
+- Open **Daily → The Time Machine** to read the *New-York Tribune* on April 16,
+  1912, the morning after the Titanic sank. Step through nearby dates or compare
+  four newspapers from the Library of Congress. Coverage varies by title and date.
+- Zoom into the original scans, search available machine transcripts and collect
+  up to 20 pages from different dates and papers in an offline EPUB with source links.
+
+### Sunday Magazine
+
+- Design a cover, arrange features and photo essays, and bring a column back each
+  week. Include the supplement in Sunday’s PDF and EPUB with its own page numbers.
+
+### Faster imports and safer recovery
+
+- Fixed crashes involving unusual MOBI characters, EPUB dates and book identifiers.
+  RTF imports keep emoji. MOBI files with thousands of links or duplicate IDs
+  import much faster.
+- **Fix details** keeps translators, illustrators and editors when you change
+  authors. Dates and language codes are normalized, and invalid ISBNs are left blank.
+- Deckle keeps a copy of damaged files it can rebuild before starting fresh.
+  If it cannot read or back up a file, it leaves the original alone.
+- Desktop links stay HTTPS-only. Linux keeps encrypted Secret Service sessions
+  while removing two vulnerable versions of zbus (RUSTSEC-2026-0724).
 
 ## 0.17.0 — write, design and proof your own newspaper
 
