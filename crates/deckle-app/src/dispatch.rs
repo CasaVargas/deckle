@@ -196,8 +196,6 @@ commands! { ctx;
     app_version {} => Ok(commands::app_version()),
     bind_books { paths: Vec<UiPathOrUrl>, title: String, author: Option<String> } =>
         commands::bind_books(read_all(ctx, paths, UiPathOrUrl::read)?, title, author),
-    directors_cut { path:UiPath,design:deckle_digest::directors_cut::Design,to:Option<UiPath>,fingerprint:Option<String> } =>
-        books::directors_cut(path.read(ctx)?,design,to.map(|p|p.write(ctx)).transpose()?,fingerprint),
     book_preflight { path: UiPath, cover: Option<CoverChoice> } =>
         books::book_preflight(&ctx.state, path.read(ctx)?, cover),
     bookmarklet {} => daily::bookmarklet(),
@@ -276,6 +274,8 @@ commands! { ctx;
     device_restore { target: RunTarget, dir: UiPath } =>
         kindle::device_restore(ctx.target(target)?, dir.read(ctx)?),
     device_upgrades { target: RunTarget } => upgrades::device_upgrades(ctx.target(target)?),
+    directors_cut { path:UiPath,design:deckle_digest::directors_cut::Design,to:Option<UiPath>,fingerprint:Option<String> } =>
+        books::directors_cut(path.read(ctx)?,design,to.map(|p|p.write(ctx)).transpose()?,fingerprint),
     edition_preview { paper: Option<String> } => Ok(daily::edition_preview(paper)),
     email_set_password { password: String } => if ctx.web {
         let _ = password;
