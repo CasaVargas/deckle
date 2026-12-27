@@ -221,3 +221,54 @@ Service provider, crypto-rust and its encrypted session selection. Remove
 only the unused async provider from dependency resolution. Verify the
 lockfile, Linux features, URL policy and cargo audit without accessing
 any real credential store.
+
+## 0.18 implementation checklist
+
+- [x] Schedule, preview and deliver chapter, timed and diary installments
+- [x] Grounded recaps, excerpt fallback and character cards
+- [x] Commemorative collected EPUB and catch-up editions
+- [x] Evolving character profiles and cited relationship maps
+- [x] Interactive story map and timeline
+- [x] Permanent Gutenberg Dracula fixture and bookmark checks
+- [x] Replace the two affected zbus dependency chains
+- [x] The Evidence Board
+- [ ] Ask the Book (proposed next, outside this increment)
+
+### 0.18 — The Evidence Board
+
+Open **Evidence board** in The Serial. Save a reading bookmark to unlock it.
+Each paper keeps its own board in the private local run. A legacy run
+starts empty. Stopping or replacing a run clears the board. Explain this
+in the UI. Do not include notes in editions, prompts, profiles or exports.
+
+- Search the bookmarked text for a literal word or phrase, ignoring case.
+  Cite the document, date, original part and a verbatim passage. Pin a
+  character, object, event or passage. Store a source reference and the
+  search phrase. The server must verify the match, never accept a client
+  quotation. Show later references from the available text as reading
+  advances. Matching text is a lead, never an inferred plot fact.
+- Select a card to inspect its source, follow a thread or link two cards.
+  Let readers add and revise their own theory for each clue. Distinguish
+  reader notes and manual links from quoted text. Support removing a pin
+  and its links or cutting a single thread. Provide keyboard controls,
+  readable narrow layouts and a useful empty state.
+- Reuse the same server-side revision, release, issue and bookmark checks
+  as profiles. Rewind read-only. Date all changes at the saved bookmark,
+  even when pinning a much earlier passage. Replay only changes available
+  through the selected date, including the note version and link state.
+  Reject stale writes, unknown pins, self-links and unverified references.
+  Never return later matches, counts, notes or search terms on rewind.
+- Exercise the real Gutenberg EPUB across multiple bookmarks, including
+  repeated motifs, an old quote pinned later, revised theories, threads,
+  removal, reload, rollback and stale requests. Compare a rewind with the
+  original early board. Capture the running app for PR 393.
+
+#### Acceptance record
+
+- [x] Check all 33 issue cutoffs from May 3 through July 18 against
+  Gutenberg 345. The sample reader pinned one clue on May 4, four by
+  May 8 and six by July 18, with zero, four and six manual threads.
+- [x] Verify revised notes, earlier sources pinned later, search boundaries,
+  thread removal, invalid requests, reload and a rewind to the empty board.
+- [x] Check the November 6 bookmark, narrow layout and stop warning.
+  The screenshots use fictional reader annotations and the original text.

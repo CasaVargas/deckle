@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A frozen, per-paper calendar. Reading an issue never consumes a part.
 mod atlas;
+pub mod evidence;
 pub use atlas::{Event, atlas};
 mod collection;
 mod diary;
@@ -19,6 +20,8 @@ use std::path::Path;
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Run {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    evidence: Vec<evidence::Change>,
     #[serde(default)]
     read_through: Option<NaiveDate>,
     revision: u64,
@@ -534,6 +537,12 @@ pub(crate) fn section(cfg: &Config, date: NaiveDate) -> Result<Option<Section>, 
 
 fn read_prefix(cfg: &Config, revision: u64, through: NaiveDate) -> Result<Vec<Part>, String> {
     let mut run = load(cfg)?;
+    let end = checked_end(&run, revision, through)?;
+    run.parts.truncate(end);
+    Ok(run.parts)
+}
+
+fn checked_end(run: &Run, revision: u64, through: NaiveDate) -> Result<usize, String> {
     if revision != run.revision || through > today() || run.read_through.is_none_or(|d| through > d)
     {
         return Err("Choose an issue within your saved reading progress.".into());
@@ -542,8 +551,7 @@ fn read_prefix(cfg: &Config, revision: u64, through: NaiveDate) -> Result<Vec<Pa
     if end == 0 || run.parts[end - 1].date != through {
         return Err("Choose a scheduled issue.".into());
     }
-    run.parts.truncate(end);
-    Ok(run.parts)
+    Ok(end)
 }
 
 #[cfg(test)]

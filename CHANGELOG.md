@@ -14,6 +14,9 @@
   the passages behind each link. The offline **Story map** shows places
   mentioned through that issue. Select a pin to read the dated passages
   or search the timeline, including parts without a known location.
+  Pin a passage, character, object or event to the **Evidence board**.
+  Connect clues, write your own theories and look for other mentions.
+  Rewind to see the notes and threads you had at an earlier issue.
   Bookmark your last issue and save missed installments in a catch-up EPUB
   with linked contents, recaps and character cards. The full collection opens
   on the final date.

@@ -237,6 +237,7 @@ commands! { ctx;
     cover_fetch { large: String } => books::cover_fetch(large),
     daily_day_preview { day: DayConfig } => Ok(daily::daily_day_preview(day)),
     daily_edit { paper: Option<String>, date: String, change: deckle_digest::next::edits::Change } => next::daily_edit(paper,date,change),
+    serial_evidence { paper:Option<String>,revision:u64,through:deckle_digest::chrono::NaiveDate,action:deckle_digest::next::serial::evidence::Action } => next::serial_evidence(paper,revision,through,action),
     serial_atlas { paper:Option<String>,revision:u64,through:deckle_digest::chrono::NaiveDate } => next::serial_atlas(paper,revision,through),
     serial_profiles { paper:Option<String>,revision:u64,through:deckle_digest::chrono::NaiveDate } => next::serial_profiles(paper,revision,through),
     serial_collect { paper:Option<String>,revision:u64,to:UiPath,range:Option<deckle_digest::next::serial::CatchUp> } => next::serial_collect(paper,revision,to.write(ctx)?,range),

@@ -17,3 +17,8 @@ or known aliases against the selected issue range. The opening has
 no shared sentence. May 5 connects Dracula and Harker. Lucy has one
 neighbour by May 12, eight by September 25 and nine by November 6.
 These are detected names and shared sentences, not a family tree.
+
+The evidence board test pins a May 4 passage, updates the reader’s theory
+and connects an earlier source at a later bookmark. Replay must restore
+the original theory without the later thread. Search excerpts must come
+from their cited paragraphs, even after a bookmark moves backwards.

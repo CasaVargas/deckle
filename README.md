@@ -74,9 +74,10 @@ finish. Deckle sets one each morning:
   excerpts from the preceding issue. Local Ollama can select the excerpts.
   Open **Who’s who** for character profiles you can rewind to any issue
   you’ve read. In **Connections**, follow a line between two characters to see
-  where the book names them together. Open **Story map** to follow places as they appear and search
-  the timeline for the passages that mention them. Missed a week? Save the installments since your bookmark in a catch-up
-  EPUB. The full collection opens on the final date.
+  where the book names them together. Follow places in **Story map**.
+  Pin clues to the **Evidence board**, connect passages and rewind your
+  theories to an earlier issue. Missed a week? Save the installments since
+  your bookmark in a catch-up EPUB. The full collection opens on the final date.
 - **[Sunday Magazine](docs/daily.md#sunday-magazine).** Make a cover, write features
   and photo essays, and bring a column back each week with fresh copy.
 - **[Photo Desk](docs/daily.md#photo-desk).** Illustrate an article or letter,

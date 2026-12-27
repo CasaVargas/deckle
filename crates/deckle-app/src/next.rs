@@ -332,6 +332,16 @@ pub fn daily_serial(paper: Option<String>, change: SerialAction) -> Result<seria
     }
 }
 
+pub fn serial_evidence(
+    paper: Option<String>,
+    revision: u64,
+    through: deckle_digest::chrono::NaiveDate,
+    action: deckle_digest::next::serial::evidence::Action,
+) -> Result<serial::evidence::Board, String> {
+    let _guard = WRITER.lock().map_err(|_| "Edition editor unavailable")?;
+    let cfg = config_at(&digest_path(), paper.as_deref())?;
+    serial::evidence::board(&cfg, revision, through, action)
+}
 pub fn serial_atlas(
     paper: Option<String>,
     revision: u64,

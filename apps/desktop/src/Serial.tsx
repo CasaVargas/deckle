@@ -11,11 +11,13 @@ import { serialOpening, validDates, type CatchRange, type Run, type SerialAction
 import type { CatalogEntry } from "./types";
 import "./serial.css";
 
+const EvidenceBoard = lazy(() => import("./EvidenceBoard"));
 const SerialAtlas = lazy(() => import("./SerialAtlas"));
 
 export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "config">) {
   const { t, locale } = useI18n();
   const [books, setBooks] = useState<CatalogEntry[]>([]);
+  const [board, setBoard] = useState(false);
   const [atlas, setAtlas] = useState(false);
   const [profiles, setProfiles] = useState(false);
   const [active, setActive] = useState<Run>();
@@ -35,6 +37,7 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState(false);
   useEffect(() => {
+    setBoard(false);
     setAtlas(false);
     setProfiles(false);
     setActive(undefined);
@@ -160,6 +163,22 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
     new Date(date + "T12:00:00").toLocaleDateString(DATE_LOCALE[locale], { month: "short", day: "numeric", year: "numeric" });
   const hasRun = active.parts.length > 0;
   const status = draft ? t("serial.preview") : active.complete ? t("serial.finished") : t("serial.scheduled");
+  if (board && hasRun)
+    return (
+      <Suspense fallback={<p>{t("cast.loading")}</p>}>
+        <EvidenceBoard
+          key={paper}
+          paper={paper}
+          run={active}
+          format={format}
+          close={() => setBoard(false)}
+          saved={(revision) => {
+            setActive({ ...active, revision });
+            onSaved();
+          }}
+        />
+      </Suspense>
+    );
   if (atlas && hasRun)
     return (
       <Suspense fallback={<p>{t("cast.loading")}</p>}>
@@ -253,6 +272,11 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
           <h2>{t("serial.title")}</h2>
         </div>
         {hasRun && !draft && (
+          <button disabled={busy || disabled} onClick={() => setBoard(true)}>
+            {t("board.title")}
+          </button>
+        )}
+        {hasRun && !draft && (
           <button disabled={busy || disabled} onClick={() => setAtlas(true)}>
             {t("atlas.title")}
           </button>
@@ -287,6 +311,7 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
           </button>
         )}
       </header>
+      {hasRun && (confirm || draft) && <p>{t("board.lifetime")}</p>}
       {exported && !draft && <p role="status">{t("serial.exported")}</p>}
       {error && <p role="alert">{error}</p>}
       <fieldset disabled={busy || disabled}>

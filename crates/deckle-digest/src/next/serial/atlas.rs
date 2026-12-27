@@ -52,7 +52,7 @@ static MATCHER: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 // Keep a contiguous slice of the original paragraph, including the match.
-fn excerpt(text: &str, start: usize, end: usize) -> String {
+pub(super) fn excerpt(text: &str, start: usize, end: usize) -> String {
     let left = text[..start]
         .char_indices()
         .rev()

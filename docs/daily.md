@@ -109,6 +109,31 @@ your bookmark in place. To correct it, choose another date and save your
 place. To remove it, choose **From the beginning** and **Clear bookmark**.
 Replacing or stopping the run also clears its bookmark.
 
+**Evidence board.** Save your place under **Catch-up edition**, then
+open **Evidence board** in The Serial. Search for a word or phrase
+from the issues you’ve read. Choose **Passage**, **Character**, **Object**
+or **Event**, then **Pin clue** beside a result. Each card keeps the
+original part number, date and a passage from the book. The pinned date
+records when you added it to your board.
+
+Choose a card and **Find mentions** to track a recurring name or object.
+Search ignores case and uses the spelling you enter. It shows one excerpt
+per matching paragraph, up to 200 results from the latest parts first.
+It won’t guess alternate names or spellings.
+
+Under **My theory**, write a note and select **Save theory** before
+leaving. Under **Threads**, choose a second clue and **Connect**. Select
+the connected name to follow the thread. **Cut thread** keeps both cards.
+**Remove clue** also removes its threads from that point on. The threads
+and theories are yours. The book supplies the quoted passages.
+
+Move **Story through** back to revisit an earlier board. Even a clue from
+the opening chapter stays hidden until the issue where you pinned it.
+The earlier view is read-only. Select the bookmark button to return to
+your saved issue. Each paper keeps its history in the local serial file.
+Notes and links stay out of printed editions, exports and model prompts.
+Stopping or replacing the serial clears the board and its history.
+
 **Story map.** Save your place under **Catch-up edition** and open
 **Story map** at the top of The Serial. Use **Story through**, the arrows
 or the slider to visit any issue through your bookmark. The map and
