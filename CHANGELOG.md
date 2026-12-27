@@ -3,8 +3,9 @@
 ## Unreleased
 
 - **The Serial.** Schedule a novel by chapter, reading time or dates found in
-  its diary entries. Catch up with recaps and character cards drawn from
-  earlier parts. Save a collected EPUB on the final date.
+  its diary entries. Preview the reading calendar or keep the author’s order.
+  Catch up with excerpts, optional local Ollama recaps and recent character
+  cards. Save a collected EPUB on the final date.
 
 - **Odd books import instead of stopping.** A MOBI book with the character U+E000 in its text,
   an EPUB whose date is written in another script (such as `日本語の日付`) when made into a

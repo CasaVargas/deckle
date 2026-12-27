@@ -52,26 +52,37 @@ is 1,500 parts and 16 MB of chapter markup.
 **Diary dates.** For a novel told in letters, choose **Diary dates** under
 **Per edition**. Deckle looks at headings and paragraph openings for English
 dates such as *3 May*, *Whitby, May 3rd* or an ISO date like *1897-05-03*.
-Each match starts an entry. Deckle uses the next occurrence of that month and
-day from your start date, in book order. A December entry followed by January
-crosses into the next year. February 29 waits for a leap year. The book’s
-original year stays in the text.
+Deckle recognizes common letter, telegram, newspaper and ship’s log
+datelines. Project Gutenberg’s standard header and license stay out of the run.
 
-Review the dates before saving. Dates out of sequence can jump a year.
-Undated material shares the preceding date or the first date at the beginning.
-Several parts can run together. Ordinary schedules follow the paper’s weekdays,
-but diary and manual dates can fall on days the paper skips. Change those
-dates if needed. A missed delivery or a later change of weekdays won’t shift
-the story.
+- **Calendar order** anchors the first dated entry to its next occurrence on
+  or after your start date. Other entries follow the same annual cycle.
+  A May letter after a June chapter goes back into May. December to January
+  crosses a year and February 29 waits for a leap year. Original years stay
+  in the text. Use this for a single season. Reordering can reveal events
+  earlier than the author intended.
+- **Book order** keeps the author’s sequence and prints one part per scheduled
+  edition. Choose this for multi-year stories or to preserve a mystery.
 
-**Reading aids.** Choose **Story so far** for a short recap drawn from the
-previous scheduled day. Deckle selects up to two passages in reading order.
-**Include previous closing lines** brings back the last 240 characters instead.
-Choose **None** to omit both. **Character cards** add up to three recurring
-names with a quote and part number. Deckle looks for repeated names with
-titles or dialogue in an earlier installment. It can miss people or misidentify
-a name. Both features work locally with only the earlier parts you kept.
-They assume you’re caught up through the preceding issue.
+Undated passages share the preceding date in calendar order, or the first
+date at the beginning. Open **Reading calendar** before saving. Select a
+highlighted day to preview it, then select it again to cycle through parts
+marked with a dot. Check dates manually, particularly on days your paper
+skips. A missed delivery won’t shift the story.
+
+**Reading aids.** **Story so far** selects up to two complete sentences from
+the previous scheduled day. **Include previous closing lines** brings back
+the last 240 characters instead. **None** omits both. **Character cards**
+show up to three names with a quote and part number from the previous five
+parts. Deckle merges common variants of names. It can still miss a person
+or confuse similar names. Guides assume you’re caught up through yesterday.
+
+For a saved issue with **Story so far**, select **Summarize with Ollama**
+on its first part. Configure a local Ollama model in **Settings → AI** first.
+Deckle sends only the preceding issue to the local endpoint, taking the
+start and end of longer issues. Check the labeled result before printing.
+A model can invent details or remember the book. **Restore excerpts** swaps
+the generated recap back to the original text.
 
 Use **Save reading aids** to change these settings on a running serial. The
 PDF and EPUB print reminders once per date, before the first part. The story

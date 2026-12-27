@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useEffect, useState } from "react";
 import { platform } from "./platform";
+import { SerialCalendar } from "./SerialCalendar";
 import { api } from "./api";
 import type { PenProps } from "./EditorsPen";
 import { DATE_LOCALE, useI18n } from "./i18n";
@@ -15,6 +16,7 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
   const [draft, setDraft] = useState<Run>();
   const [path, setPath] = useState("");
   const [start, setStart] = useState(next.date);
+  const [bookOrder, setBookOrder] = useState(false);
   const [minutes, setMinutes] = useState(0);
   const [first, setFirst] = useState(0);
   const [last, setLast] = useState(0);
@@ -70,6 +72,7 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
         setConfirm(false);
       } else {
         show(run);
+        if (change.kind === "summary") select(change.index);
         onSaved();
       }
     } catch (e) {
@@ -108,12 +111,12 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
 
   if (!active) return error ? <p role="alert">{error}</p> : <p role="status">{t("proof.loading")}</p>;
   const diary = minutes === -1;
-  const prepare = { kind: "prepare", path, start, diary, minutes: Math.max(0, minutes) } as const;
+  const prepare = { kind: "prepare", path, start, diary, book_order: diary && bookOrder, minutes: Math.max(0, minutes) } as const;
   const aids = { previous: reminder === "lines", recap: reminder === "recap", cards };
   const changed = aids.previous !== active.previous || aids.recap !== active.recap || cards !== active.cards;
   const run = draft ?? active;
   const rows = draft ? draft.parts.slice(first, last + 1) : active.parts;
-  const offset = diary && draft ? first : 0;
+  const offset = diary && !bookOrder && draft ? first : 0;
   const chosen = dates.slice(offset, offset + rows.length);
   const valid = validDates(chosen, start);
   const part = rows[selected];
@@ -166,6 +169,15 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
               ))}
             </select>
           </label>
+          {diary && (
+            <label>
+              {t("serial.order")}
+              <select value={bookOrder ? "book" : "calendar"} onChange={(e) => setBookOrder(e.target.value === "book")}>
+                <option value="calendar">{t("serial.calendarOrder")}</option>
+                <option value="book">{t("serial.bookOrder")}</option>
+              </select>
+            </label>
+          )}
           <button className="primary" disabled={start < next.date} onClick={() => request(prepare)}>
             {t("serial.preview")}
           </button>
@@ -173,7 +185,7 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
       ) : (
         <p>{t("serial.empty")}</p>
       )}
-      {diary && hasRun && <p>{t("serial.detect")}</p>}
+      {diary && hasRun && <p>{t(bookOrder ? "serial.sequence" : "serial.detect")}</p>}
     </>
   );
   return (
@@ -280,10 +292,20 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
         )}
         {draft && (
           <p role="status">
-            {valid && diary
+            {valid && diary && !bookOrder
               ? t("serial.matches", { count: rows.filter((p) => p.detected).length })
-              : t(valid ? "serial.hint" : "serial.invalid")}
+              : t(valid ? (diary && bookOrder ? "serial.sequence" : "serial.hint") : "serial.invalid")}
           </p>
+        )}
+        {part && (!draft || valid) && (
+          <SerialCalendar
+            dates={draft ? chosen : rows.map((r) => r.date)}
+            selected={selected}
+            onPick={(i) => {
+              select(i);
+              document.getElementById("serial-row-" + i)?.scrollIntoView({ block: "nearest" });
+            }}
+          />
         )}
         {part ? (
           <div className="serial-grid">
@@ -292,12 +314,18 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
                 {status} · {rows.length}
               </small>
               {rows.map((p, i) => (
-                <div key={i} className={i === selected ? "current" : ""}>
+                <div id={"serial-row-" + i} key={i} className={i === selected ? "current" : ""}>
                   <button aria-pressed={i === selected} onClick={() => select(i)}>
                     <strong>
                       {i + 1}. {p.heading}
                     </strong>
                     <span>
+                      {p.source && (
+                        <>
+                          {p.source}
+                          <br />
+                        </>
+                      )}
                       {draft ? (p.detected ? t("serial.matched") + " · " : "") : format(p.date) + " · "}
                       {p.minutes} min
                     </span>
@@ -323,34 +351,54 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
                 <h3>{run.title}</h3>
                 <em>{run.author}</em>
                 <div>❦</div>
+                {part.source && <small>{part.source}</small>}
                 <h4>{part.heading}</h4>
                 <p>{part.opening}</p>
               </article>
-              {!draft && (part.guide.recap || part.guide.cards.length > 0) && (
-                <aside className="serial-guide">
-                  {part.guide.recap && (
-                    <>
-                      <small>{t("serial.recap")}</small>
-                      <p>{part.guide.recap}</p>
-                    </>
-                  )}
-                  {part.guide.cards.length > 0 && <small>{t("serial.cards")}</small>}
-                  {part.guide.cards.map((card) => (
-                    <blockquote key={card.name}>
-                      <strong>{card.name}</strong> · {t("serial.part", { number: card.part })}
-                      <br />
-                      {card.quote}
-                    </blockquote>
-                  ))}
-                </aside>
-              )}
+              {!draft &&
+                (part.guide.recap ||
+                  part.guide.cards.length > 0 ||
+                  (active.recap && selected > 0 && rows[selected - 1].date !== part.date)) && (
+                  <aside className="serial-guide">
+                    {part.guide.recap && (
+                      <>
+                        <small>
+                          {t("serial.recap")}
+                          {part.guide.ai && " · " + t("serial.ai")}
+                        </small>
+                        <p>{part.guide.recap}</p>
+                      </>
+                    )}
+                    {active.recap && selected > 0 && rows[selected - 1].date !== part.date && (
+                      <div className="serial-rewrite">
+                        <button
+                          disabled={changed}
+                          onClick={() =>
+                            request({ kind: "summary", revision: active.revision, index: selected, restore: part.guide.ai })
+                          }
+                        >
+                          {t(busy ? "proof.loading" : part.guide.ai ? "serial.restore" : "serial.generate")}
+                        </button>
+                        {!part.guide.ai && <span>{t("serial.privacy")}</span>}
+                      </div>
+                    )}
+                    {part.guide.cards.length > 0 && <small>{t("serial.cards")}</small>}
+                    {part.guide.cards.map((card) => (
+                      <blockquote key={card.name}>
+                        <strong>{card.name}</strong> · {t("serial.part", { number: card.part })}
+                        <br />
+                        {card.quote}
+                      </blockquote>
+                    ))}
+                  </aside>
+                )}
             </div>
           </div>
         ) : (
           <div className="pen-empty">
             <span>❦</span>
             <h3>{diary ? t("serial.diary") : minutes ? minutes + " min" : t("serial.chapter")}</h3>
-            <p>{t(diary ? "serial.detect" : "serial.intro")}</p>
+            <p>{t(diary ? (bookOrder ? "serial.sequence" : "serial.detect") : "serial.intro")}</p>
           </div>
         )}
       </fieldset>

@@ -44,7 +44,11 @@ pub fn collect(cfg: &Config, revision: u64, path: &Path) -> Result<(), String> {
     let mut spine = String::new();
     for (i, part) in run.parts.iter().enumerate() {
         let n = i + 1;
-        let heading = esc(&part.heading);
+        let heading = if part.source.is_empty() {
+            esc(&part.heading)
+        } else {
+            format!("{} · {}", esc(&part.source), esc(&part.heading))
+        };
         let date = part.date.format("%-d %B %Y");
         write!(
             nav,

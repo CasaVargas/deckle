@@ -250,6 +250,11 @@ use deckle_digest::next::{pen, serial};
 #[derive(serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum SerialAction {
+    Summary {
+        revision: u64,
+        index: usize,
+        restore: bool,
+    },
     Aids {
         revision: u64,
         previous: bool,
@@ -266,14 +271,31 @@ pub enum SerialAction {
         minutes: u16,
         #[serde(default)]
         diary: bool,
+        #[serde(default)]
+        book_order: bool,
         selection: Option<serial::Selection>,
     },
 }
 
 pub fn daily_serial(paper: Option<String>, change: SerialAction) -> Result<serial::View, String> {
+    // Model inference can take minutes. Only serialize the final revision check and write.
+    let summary = if let SerialAction::Summary {
+        revision,
+        index,
+        restore: false,
+    } = &change
+    {
+        let cfg = config_at(&digest_path(), paper.as_deref())?;
+        Some(serial::local::summarize(&cfg, *revision, *index)?)
+    } else {
+        None
+    };
     let _guard = WRITER.lock().map_err(|_| "Edition editor unavailable")?;
     let cfg = config_at(&digest_path(), paper.as_deref())?;
     match change {
+        SerialAction::Summary {
+            revision, index, ..
+        } => serial::local::apply(&cfg, revision, index, summary),
         SerialAction::Aids {
             revision,
             previous,
@@ -287,6 +309,7 @@ pub fn daily_serial(paper: Option<String>, change: SerialAction) -> Result<seria
             start,
             minutes,
             diary,
+            book_order,
             selection,
         } => {
             if !path
@@ -299,7 +322,7 @@ pub fn daily_serial(paper: Option<String>, change: SerialAction) -> Result<seria
             {
                 return Err("Choose an EPUB from Books.".into());
             }
-            serial::prepare_mode(&cfg, &path, start, minutes, diary, selection)
+            serial::prepare_order(&cfg, &path, start, minutes, diary, book_order, selection)
         }
     }
 }

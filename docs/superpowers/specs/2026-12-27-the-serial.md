@@ -51,3 +51,30 @@ and a rendered issue.
 - Test ambiguous dates, year boundaries, same-day grouping, skipped parts,
   future-only information, legacy runs, locked editions, early and stale exports,
   EPUB structure and web path restrictions. Capture each new surface in PR 393.
+
+## Dracula acceptance pass · supersedes the rollover and model rules above
+
+- Keep the unmodified Gutenberg 345 EPUB3 as an offline regression fixture.
+  Ignore identified Gutenberg wrappers and introductory publishing matter.
+  Keep narrative transitions, closing note and dated documents. Carry the
+  source caption (writer, kind, location when supplied) with the entry into
+  preview, newspaper and collection. Never invent a date for an undated text.
+  Attach undated continuations to their preceding entry's day.
+- In diary mode default to stable calendar order. Anchor the story season to
+  its first date on or after the chosen start. Map earlier month/day pairs
+  into the next calendar year once. Preserve same-day order. Offer book order
+  with one entry per scheduled edition and the source datelines preserved.
+  Let the reader inspect and navigate all months before saving.
+- With 3 May 2027 selected, Dracula starts that day and finishes 6 November
+  2027. Detect letters, telegrams, press cuttings, log entries including
+  retrospective ones, times and ranges. Review date clusters and skipped days.
+- Recompute reading aids after sorting and trimming. Extract whole sentences,
+  consolidate unambiguous aliases using only evidence already printed,
+  weight recent speakers and mentions, expire stale cards and cite evidence.
+- Offer explicit one-issue summarization with the configured loopback Ollama
+  model. Use bounded excerpts from the preceding scheduled day alone. Label
+  generated copy, preserve the offline version on failure, reject stale and
+  locked edits and permit restoring excerpts. No automatic model traffic.
+- Compare the same book and start date with the saved 4ea06e33 baseline.
+  Exercise both modes, calendar navigation, local inference, output and
+  collection order. Include before and after captures in PR 393.

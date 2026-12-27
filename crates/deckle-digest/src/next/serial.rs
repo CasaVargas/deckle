@@ -3,6 +3,7 @@
 mod collection;
 mod diary;
 mod guide;
+pub mod local;
 use crate::{Article, Config, Section, config::Day, esc};
 use chrono::{Datelike, NaiveDate};
 pub use collection::collect;
@@ -29,6 +30,8 @@ struct Run {
 struct Part {
     date: NaiveDate,
     heading: String,
+    #[serde(default)]
+    source: String,
     paragraphs: Vec<String>,
     #[serde(default)]
     stamp: Option<(u32, u32)>,
@@ -53,6 +56,7 @@ pub struct View {
 struct Row {
     date: NaiveDate,
     heading: String,
+    source: String,
     opening: String,
     minutes: usize,
     detected: bool,
@@ -93,10 +97,15 @@ impl Run {
                 date: p.date,
                 detected: p.stamp.is_some(),
                 guide: p.guide.clone(),
+                source: p.source.clone(),
                 heading: p.heading.clone(),
                 opening: p
                     .paragraphs
-                    .first()
+                    .iter()
+                    .find(|s| {
+                        s.len() > 60 && !s.starts_with("Letter,") && !s.starts_with("Telegram,")
+                    })
+                    .or_else(|| p.paragraphs.first())
                     .map(|s| crate::print::shorten(s, 280))
                     .unwrap_or_default(),
                 minutes: p
@@ -181,6 +190,12 @@ fn blocks(node: roxmltree::Node<'_, '_>, text: &mut String, out: &mut Vec<(bool,
             out.push((heading, line));
         }
         text.clear();
+    }
+    if matches!(
+        node.attribute("id"),
+        Some("pg-header" | "pg-footer" | "pg-end-separator")
+    ) {
+        return;
     }
     if node.is_text() {
         text.push_str(node.text().unwrap_or_default());
@@ -284,6 +299,18 @@ pub fn prepare_mode(
     diary: bool,
     selection: Option<Selection>,
 ) -> Result<View, String> {
+    prepare_order(cfg, path, start, minutes, diary, false, selection)
+}
+
+pub fn prepare_order(
+    cfg: &Config,
+    path: &Path,
+    start: NaiveDate,
+    minutes: u16,
+    diary: bool,
+    book_order: bool,
+    selection: Option<Selection>,
+) -> Result<View, String> {
     let info = inspect(path).map_err(|e| e.to_string())?;
     if info.fixed_layout {
         return Err("Choose a reflowable EPUB.".into());
@@ -310,6 +337,8 @@ pub fn prepare_mode(
     } else {
         usize::from(minutes) * 200
     };
+    let mut gutenberg = false;
+    let mut started = false;
     let mut bytes = 0;
     for (i, href) in info.spine.iter().enumerate() {
         let name = book.resolve(href);
@@ -326,9 +355,33 @@ pub fn prepare_mode(
             },
         )
         .map_err(|_| "Could not read the chapter markup.")?;
+        gutenberg |= doc
+            .descendants()
+            .any(|n| n.attribute("id") == Some("pg-header"));
         let mut lines = vec![];
         if let Some(body) = doc.descendants().find(|n| n.tag_name().name() == "body") {
             blocks(body, &mut String::new(), &mut lines);
+        }
+        // Only trim a prelude when the TOC actually identifies chapters.
+        if diary
+            && gutenberg
+            && !started
+            && info
+                .toc
+                .iter()
+                .any(|e| e.title.to_ascii_lowercase().starts_with("chapter "))
+        {
+            if let Some(i) = lines
+                .iter()
+                .position(|(h, t)| *h && t.to_ascii_lowercase().starts_with("chapter "))
+            {
+                lines.drain(..i);
+                started = true;
+            } else if lines.iter().any(|(_, s)| diary::has_date(s)) {
+                started = true;
+            } else {
+                continue;
+            }
         }
         let heading = info
             .toc
@@ -345,9 +398,12 @@ pub fn prepare_mode(
     if run.parts.is_empty() {
         return Err("No readable chapters in this EPUB.".into());
     }
-    if diary {
+    if diary && !book_order {
         diary::calendar(&mut run.parts, start)?;
     } else {
+        if diary && !run.parts.iter().any(|p| p.stamp.is_some()) {
+            return Err("No diary dates found. Try one chapter per edition.".into());
+        }
         let mut day = start;
         for p in &mut run.parts {
             p.date = scheduled(day, &cfg.schedule.days)?;
@@ -420,9 +476,19 @@ pub(crate) fn section(cfg: &Config, date: NaiveDate) -> Result<Option<Section>, 
         articles.push(Article {
             title: p.heading.clone(),
             meta: Some(
-                format!("Part {} of {} · {}", i + 1, run.parts.len(), run.author)
-                    .trim_end_matches(" · ")
-                    .into(),
+                format!(
+                    "Part {} of {} · {}{}",
+                    i + 1,
+                    run.parts.len(),
+                    run.author,
+                    if p.source.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" · {}", p.source)
+                    }
+                )
+                .trim_end_matches(" · ")
+                .into(),
             ),
             body,
             ..Default::default()
@@ -441,6 +507,118 @@ mod tests {
     use super::*;
     use crate::epub;
     use serde_json::json;
+
+    #[test]
+    fn gutenberg_dracula_calendar_and_guides() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cfg = Config {
+            press_path: Some(tmp.path().join("press.json")),
+            ..Default::default()
+        };
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/serial/Dracula.epub");
+        let start = "2027-05-03".parse().unwrap();
+        let prepare =
+            |book, selection| prepare_order(&cfg, &path, start, 0, true, book, selection).unwrap();
+        let preview = prepare(false, None);
+        let rows = &preview.parts;
+        assert_eq!(rows.len(), 198);
+        assert_eq!(rows.iter().filter(|r| r.detected).count(), 186);
+        assert_eq!(rows[0].date, start);
+        assert!(rows[0].heading.contains("Bistritz") && rows[0].source.contains("HARKER"));
+        assert_eq!(rows.last().unwrap().date.to_string(), "2027-11-06");
+        assert!(rows.windows(2).all(|w| w[0].date <= w[1].date));
+        assert_eq!(
+            rows.iter()
+                .map(|r| r.date)
+                .collect::<std::collections::BTreeSet<_>>()
+                .len(),
+            115
+        );
+        for (date, document) in [
+            ("05-09", "Mina Murray to"),
+            ("05-26", "Telegram"),
+            ("07-06", "Varna to Whitby"),
+            ("08-08", "DAILYGRAPH"),
+            ("09-25", "Westminster"),
+        ] {
+            assert!(
+                rows.iter().any(|r| r.date.to_string().ends_with(date)
+                    && format!("{} {}", r.source, r.heading)
+                        .to_lowercase()
+                        .contains(&document.to_lowercase())),
+                "{document}"
+            );
+        }
+        let print = prepare(true, None);
+        assert_eq!(print.parts.len(), rows.len());
+        assert!(print.parts.windows(2).all(|w| w[0].date < w[1].date));
+        assert!(
+            print
+                .parts
+                .iter()
+                .position(|p| p.source.contains("Mina Murray to"))
+                .unwrap()
+                > 7
+        );
+        let saved = prepare(
+            false,
+            Some(Selection {
+                revision: 0,
+                fingerprint: preview.fingerprint,
+                first: 0,
+                dates: rows.iter().map(|r| r.date).collect(),
+                previous: false,
+                recap: true,
+                cards: true,
+            }),
+        );
+        let run = load(&cfg).unwrap();
+        let mut recaps = 0;
+        let mut quotes = 0;
+        for (i, p) in saved.parts.iter().enumerate() {
+            if i == 0 || saved.parts[i - 1].date == p.date {
+                assert!(p.guide.html().is_empty());
+                continue;
+            }
+            if !p.guide.recap.is_empty() {
+                recaps += 1;
+                assert!(p.guide.recap.ends_with(['.', '!', '?']));
+                let previous = run.parts[..i]
+                    .iter()
+                    .rev()
+                    .take_while(|part| part.date == run.parts[i - 1].date)
+                    .flat_map(|part| &part.paragraphs)
+                    .collect::<Vec<_>>();
+                for sentence in p.guide.recap.split(" … ") {
+                    assert!(previous.iter().any(|s| s.contains(sentence)), "{sentence}");
+                }
+            }
+            for card in &p.guide.cards {
+                quotes += 1;
+                let part = card.part;
+                assert!(part <= i && i + 1 - part <= 5 && saved.parts[part - 1].date < p.date);
+                assert_ne!(card.name, "Count");
+                assert!(
+                    run.parts[part - 1]
+                        .paragraphs
+                        .join(" ")
+                        .contains(card.quote.trim_end_matches('…'))
+                );
+            }
+        }
+        assert_eq!((recaps, quotes), (114, 150));
+        let may = saved.parts[10].guide.html();
+        assert!(
+            may.contains("Mr. Peter Hawkins") && !may.contains(">Mr. Hawkins<"),
+            "{may}"
+        );
+        assert!(
+            run.parts
+                .iter()
+                .flat_map(|p| &p.paragraphs)
+                .all(|p| !p.contains("PROJECT GUTENBERG"))
+        );
+    }
 
     #[test]
     fn a_legacy_run_keeps_its_closing_lines() {

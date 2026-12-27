@@ -26,3 +26,15 @@
 .serial-guide blockquote { margin:10px 0; border-left:2px solid var(--accent); padding-left:14px }
 .serial-new { margin-block:16px }
 .serial-new summary { cursor:pointer; color:var(--accent); font-weight:600 }
+.serial-rewrite {display:flex; gap:12px; align-items:center; margin:12px 0 22px; flex-wrap:wrap}
+.serial-rewrite span,.serial-calendar p {color:var(--muted);font:13px/1.45 system-ui}
+.serial-calendar { border-block:1px solid var(--line);margin:14px 0 }
+.serial-calendar summary {padding:12px 0;cursor:pointer;color:var(--accent);font-weight:600}
+.serial-months {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;max-height:65vh;overflow:auto}
+.serial-months section {background:var(--panel);padding:10px 14px 16px}
+.serial-months h4 {font:600 20px var(--serif);margin:4px 0 12px}
+.serial-months section>div {display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:3px}
+.serial-months span,.serial-months button {position:relative;min-width:0;padding:0;border:0;font:13px/28px system-ui;color:var(--muted)}
+.serial-months button {background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:600;color:var(--fg);border-radius:4px}
+.serial-months button:is(:hover,[aria-pressed=true]) {background:var(--accent);color:var(--panel)}
+.serial-months sup {position:absolute;right:2px;top:-7px}
