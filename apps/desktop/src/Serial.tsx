@@ -364,6 +364,7 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
                       <>
                         <small>
                           {t("serial.recap")}
+                          {selected > 0 && " · " + format(rows[selected - 1].date)}
                           {part.guide.ai && " · " + t("serial.ai")}
                         </small>
                         <p>{part.guide.recap}</p>
@@ -379,7 +380,9 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
                         >
                           {t(busy ? "proof.loading" : part.guide.ai ? "serial.restore" : "serial.generate")}
                         </button>
-                        {!part.guide.ai && <span>{t("serial.privacy")}</span>}
+                        {!part.guide.ai && (
+                          <span role="status">{t(part.guide.fallback ? "serial.fallback" : "serial.privacy")}</span>
+                        )}
                       </div>
                     )}
                     {part.guide.cards.length > 0 && <small>{t("serial.cards")}</small>}

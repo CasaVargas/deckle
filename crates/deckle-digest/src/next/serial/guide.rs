@@ -8,6 +8,10 @@ use std::collections::HashMap;
 pub(super) struct Guide {
     #[serde(default)]
     pub ai: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub picks: Vec<usize>,
+    #[serde(default)]
+    pub fallback: bool,
     pub recap: String,
     pub cards: Vec<Card>,
 }
@@ -19,12 +23,19 @@ pub(super) struct Card {
 }
 
 impl Guide {
-    pub fn html(&self) -> String {
+    pub fn html(&self, previous: Option<super::NaiveDate>) -> String {
         let mut out = String::new();
         if !self.recap.is_empty() {
             out.push_str(&format!(
-                "<p class=\"serial-recap\"><strong>Previously{}</strong> · <em>{}</em></p>",
-                if self.ai { " · Local AI" } else { "" },
+                "<p class=\"serial-recap\"><strong>Previously{}{}</strong> · <em>{}</em></p>",
+                previous
+                    .map(|date| format!(" · {}", date.format("%-d %b %Y")))
+                    .unwrap_or_default(),
+                if self.ai {
+                    " · AI-selected excerpts"
+                } else {
+                    ""
+                },
                 esc(&self.recap)
             ));
         }
@@ -45,7 +56,7 @@ impl Guide {
 
 // Keep titles and initials with their names. A long or incomplete sentence
 // isn't a useful recap even if it contains many high-scoring words.
-fn sentences(text: &str) -> Vec<&str> {
+pub(super) fn sentences(text: &str) -> Vec<&str> {
     let mut out = vec![];
     let mut start = 0;
     for (i, c) in text.char_indices() {

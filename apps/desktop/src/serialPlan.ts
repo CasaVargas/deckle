@@ -11,7 +11,7 @@ export interface Run {
   parts: {
     detected: boolean;
     source: string;
-    guide: { ai: boolean; recap: string; cards: { name: string; part: number; quote: string }[] };
+    guide: { ai: boolean; fallback: boolean; recap: string; cards: { name: string; part: number; quote: string }[] };
     date: string;
     heading: string;
     opening: string;

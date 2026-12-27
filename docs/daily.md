@@ -77,12 +77,14 @@ show up to three names with a quote and part number from the previous five
 parts. Deckle merges common variants of names. It can still miss a person
 or confuse similar names. Guides assume you’re caught up through yesterday.
 
-For a saved issue with **Story so far**, select **Summarize with Ollama**
+For a saved issue with **Story so far**, select **Select excerpts with Ollama**
 on its first part. Configure a local Ollama model in **Settings → AI** first.
-Deckle sends only the preceding issue to the local endpoint, taking the
-start and end of longer issues. Check the labeled result before printing.
-A model can invent details or remember the book. **Restore excerpts** swaps
-the generated recap back to the original text.
+Deckle sends up to 64 numbered sentences from the preceding issue. Ollama
+picks one or two numbers. Deckle copies those sentences from the book in
+reading order and verifies the selection again when opening the run.
+The picks can still miss context. Use **Restore excerpts** to return to
+the default. If Ollama fails, the selection cannot be verified or the run
+contains an older AI summary, Deckle falls back to the default excerpts.
 
 Use **Save reading aids** to change these settings on a running serial. The
 PDF and EPUB print reminders once per date, before the first part. The story

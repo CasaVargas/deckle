@@ -70,8 +70,9 @@ finish. Deckle sets one each morning:
 - **[Press Room](docs/daily.md#press-room).** See every page of the PDF, open one
   to check the type and follow warnings straight to the page that needs a look.
 - **[The Serial](docs/daily.md#the-serial).** Follow a novel by chapter, reading time or diary date.
-  Preview the calendar in story or book order. Get excerpts, optional local
-  Ollama recaps and character cards, then save the collected EPUB.
+  Preview the calendar in story or book order. Catch up with character cards and
+  excerpts from the preceding issue. Local Ollama can select the excerpts.
+  Save the collected EPUB on the final date.
 - **[Sunday Magazine](docs/daily.md#sunday-magazine).** Make a cover, write features
   and photo essays, and bring a column back each week with fresh copy.
 - **[Photo Desk](docs/daily.md#photo-desk).** Illustrate an article or letter,

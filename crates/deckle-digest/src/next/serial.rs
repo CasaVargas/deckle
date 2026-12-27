@@ -81,7 +81,9 @@ fn path(cfg: &Config) -> std::path::PathBuf {
 }
 
 fn load(cfg: &Config) -> Result<Run, String> {
-    Ok(state_file::read_secret(&path(cfg))?.unwrap_or_default())
+    let mut run = state_file::read_secret(&path(cfg))?.unwrap_or_default();
+    local::verify_saved(&mut run);
+    Ok(run)
 }
 
 pub fn revision(cfg: &Config) -> Result<u64, String> {
@@ -443,7 +445,7 @@ pub(crate) fn section(cfg: &Config, date: NaiveDate) -> Result<Option<Section>, 
     let run = load(cfg)?;
     let mut articles = vec![];
     for (i, p) in run.parts.iter().enumerate().filter(|(_, p)| p.date == date) {
-        let mut body = p.guide.html();
+        let mut body = p.guide.html(run.parts[..i].last().map(|prior| prior.date));
         if run.previous
             && i > 0
             && run.parts[i - 1].date != date
@@ -577,7 +579,7 @@ mod tests {
         let mut quotes = 0;
         for (i, p) in saved.parts.iter().enumerate() {
             if i == 0 || saved.parts[i - 1].date == p.date {
-                assert!(p.guide.html().is_empty());
+                assert!(p.guide.html(None).is_empty());
                 continue;
             }
             if !p.guide.recap.is_empty() {
@@ -607,7 +609,7 @@ mod tests {
             }
         }
         assert_eq!((recaps, quotes), (114, 150));
-        let may = saved.parts[10].guide.html();
+        let may = saved.parts[10].guide.html(None);
         assert!(
             may.contains("Mr. Peter Hawkins") && !may.contains(">Mr. Hawkins<"),
             "{may}"
@@ -628,7 +630,7 @@ mod tests {
         )
         .unwrap();
         assert!(old.previous && !old.recap && !old.cards);
-        assert!(old.parts[0].guide.html().is_empty());
+        assert!(old.parts[0].guide.html(None).is_empty());
     }
 
     #[test]
@@ -662,8 +664,12 @@ mod tests {
         };
         let saved = prepare_mode(&cfg, &source, start, 0, true, Some(selection)).unwrap();
         assert!(saved.complete);
-        assert!(saved.parts[..2].iter().all(|p| p.guide.html().is_empty()));
-        let prior = saved.parts[2].guide.html();
+        assert!(
+            saved.parts[..2]
+                .iter()
+                .all(|p| p.guide.html(None).is_empty())
+        );
+        let prior = saved.parts[2].guide.html(None);
         assert!(
             prior.contains("Captain Vale")
                 && prior.contains("Previously")
@@ -674,7 +680,7 @@ mod tests {
         let last = section(&cfg, dates[3]).unwrap().unwrap();
         assert!(last.articles[0].body.contains("Characters so far"));
         assert!(last.articles[0].body.contains("Ada"));
-        assert!(!saved.parts[3].guide.html().contains("FUTURE"));
+        assert!(!saved.parts[3].guide.html(None).contains("FUTURE"));
         assert!(collect(&cfg, 1, &source).is_err());
         assert_eq!(inspect(&source).unwrap().spine.len(), 1);
         std::fs::remove_file(&source).unwrap();
@@ -698,7 +704,7 @@ mod tests {
                 && end.contains("&lt;secret&gt;")
         );
         let changed = aids(&cfg, 1, false, false, false).unwrap();
-        assert!(changed.parts.iter().all(|p| p.guide.html().is_empty()));
+        assert!(changed.parts.iter().all(|p| p.guide.html(None).is_empty()));
         assert!(aids(&cfg, 1, true, false, false).is_err());
         let mut future = load(&cfg).unwrap();
         future.parts.last_mut().unwrap().date = today().succ_opt().unwrap();

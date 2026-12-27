@@ -78,3 +78,19 @@ and a rendered issue.
 - Compare the same book and start date with the saved 4ea06e33 baseline.
   Exercise both modes, calendar navigation, local inference, output and
   collection order. Include before and after captures in PR 393.
+
+### 0.18 — Grounded recap selection
+
+The May 15 Dracula trial invented a May 12 start for Harker’s journal.
+Replace free-form generation with extractive selection. Send a bounded,
+numbered set of complete sentences from the preceding issue alone to the
+configured loopback Ollama model on explicit request. Accept one or two
+distinct, in-range sentence numbers in strict JSON. Reconstruct in reading
+order from the local book. Never print model-authored words.
+
+Revalidate the saved selection against the preceding issue on load. Discard
+legacy AI prose, malformed selections and unavailable model results in
+favor of the normal excerpts. Cite the preceding issue date in the preview and paper. Show the fallback and allow retry. Keep
+configuration, revision and locked-edition guards. Restore removes the AI
+selection. Verify the May 15 failure by replay, run the full Dracula fixture
+offline, exercise real Ollama and inspect both states in the app and EPUB.
