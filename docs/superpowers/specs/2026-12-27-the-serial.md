@@ -154,3 +154,31 @@ when a character has dropped off those cards.
   Verify quotations against source paragraphs, rewind, grouped dates,
   stale or future requests, a future-only canary and prefix equivalence.
   Capture the running app at multiple checkpoints in PR 393.
+
+### 0.18 — Story map and timeline
+
+Open **Story map** in Daily → The Serial. Use the same read-through limit
+as Who’s who. Without a bookmark show only instructions for setting one.
+Keep the calendar, preview, unread issue dates and future place names out
+of this view. On every request validate the paper, run revision, released
+issue date and saved bookmark on the server. Share this check with profiles.
+Build only from that inclusive prefix. No whole-book place index or AI.
+
+- Step, scrub or jump between issues to rewind and advance without moving
+  the bookmark. Switching dates clears stale evidence, selections and
+  searches. Group all installments of the same issue together. Follow
+  the reader’s schedule in either order mode.
+- Give every part a dated timeline entry with its document, original
+  part number and a verbatim excerpt. Include parts with no known place.
+  Search the visible timeline, follow a place to its cited passages, and
+  link back to a pin. Make the full timeline readable on narrow screens.
+- Plot places mentioned in the available text, including historical names
+  and ship logs. Use a local gazetteer and offline coastlines. Provide
+  keyboard-accessible selection, zoom, panning and reset. Keep crowded
+  pins selectable by name. A mention does not prove travel. Never invent
+  a route or assign a coordinate to a fictional castle. Coordinates are
+  approximate and ambiguous names may be missed or misidentified.
+- Test with the unmodified Gutenberg Dracula. Verify the May 3 opening,
+  the arrival of the Demeter log and later sea passages, clustered dates
+  and all 198 timeline entries. Assert the absence of future-only evidence
+  across server cutoffs and rewinds. Capture Chromium states in PR 393.

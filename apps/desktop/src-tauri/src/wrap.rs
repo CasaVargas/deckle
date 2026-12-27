@@ -89,6 +89,14 @@ pub fn morgue_open(date: String) -> Result<(), String> {
 // ---- next ---------------------------------------------------------------------------
 
 #[tauri::command]
+pub async fn serial_atlas(
+    paper: Option<String>,
+    revision: u64,
+    through: deckle_digest::chrono::NaiveDate,
+) -> Result<Vec<deckle_digest::next::serial::Event>, String> {
+    blocking(move || deckle_app::next::serial_atlas(paper, revision, through)).await
+}
+#[tauri::command]
 pub async fn serial_profiles(
     paper: Option<String>,
     revision: u64,

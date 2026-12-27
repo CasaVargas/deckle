@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A reader's cast, rebuilt from a closed prefix. No whole-book name index.
-use super::{Config, NaiveDate, Part, guide, load, today};
+use super::{Config, NaiveDate, Part, guide};
 use regex::Regex;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -24,18 +24,7 @@ struct Mention {
 }
 
 pub fn profiles(cfg: &Config, revision: u64, through: NaiveDate) -> Result<Vec<Profile>, String> {
-    let run = load(cfg)?;
-    if revision != run.revision
-        || through > today()
-        || !run.read_through.is_some_and(|d| through <= d)
-    {
-        return Err("Choose an issue within your saved reading progress.".into());
-    }
-    let end = run.parts.partition_point(|p| p.date <= through);
-    if end == 0 || run.parts[end - 1].date != through {
-        return Err("Choose a scheduled issue.".into());
-    }
-    build(&run.parts[..end])
+    build(&super::read_prefix(cfg, revision, through)?)
 }
 
 // X-Ray needs repeated mentions. Include explicit introductions on day one.
@@ -277,7 +266,7 @@ fn build(parts: &[Part]) -> Result<Vec<Profile>, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{Run, Selection, bookmark, prepare_mode};
+    use super::super::{Run, Selection, bookmark, load, prepare_mode};
     use super::*;
 
     #[test]

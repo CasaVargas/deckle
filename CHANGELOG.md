@@ -9,7 +9,9 @@
   book and restores the default excerpts if verification fails.
   Follow characters in **Who’s who** with dated passages, name variants
   and links between people mentioned together. Rewind to an earlier issue
-  without changing your bookmark.
+  without changing your bookmark. The offline **Story map** shows places
+  mentioned through that issue. Select a pin to read the dated passages
+  or search the timeline, including parts without a known location.
   Bookmark your last issue and save missed installments in a catch-up EPUB
   with linked contents, recaps and character cards. The full collection opens
   on the final date.

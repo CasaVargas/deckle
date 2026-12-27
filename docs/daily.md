@@ -109,6 +109,28 @@ your bookmark in place. To correct it, choose another date and save your
 place. To remove it, choose **From the beginning** and **Clear bookmark**.
 Replacing or stopping the run also clears its bookmark.
 
+**Story map.** Save your place under **Catch-up edition** and open
+**Story map** at the top of The Serial. Use **Story through**, the arrows
+or the slider to visit any issue through your bookmark. The map and
+timeline rewind together. Changing the date clears your search and place
+selection and leaves your bookmark alone.
+
+Choose a pin, a place in the list or a name under **New this issue**.
+The timeline shows one passage per matching part, newest first. Select a
+place beneath a passage to find it on the map. Choose **All places** to
+bring back the full timeline. Search covers the titles, dates, place
+names and displayed excerpts. Parts with no recognized place still have
+an entry. Drag the map or focus it and use the arrow keys. Use **+** and
+**−** to zoom and **⌖** to fit all places again.
+
+A pin means the text mentions a place. A letter can name a distant
+port, and a ship’s log can give a destination before the ship sets sail.
+Deckle draws no route. The built-in list matches exact spellings and
+capitalization. It can miss names or mistake one place for another.
+The coastlines, rivers and most town positions come from
+[Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/).
+Locations are approximate. Everything runs offline.
+
 **Who’s who.** Save your place under **Catch-up edition**, then open
 **Who’s who** at the top of The Serial. Pick a character or search for a
 name you remember. Each profile shows the first and latest mentions Deckle

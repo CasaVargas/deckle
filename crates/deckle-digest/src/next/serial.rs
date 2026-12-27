@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A frozen, per-paper calendar. Reading an issue never consumes a part.
+mod atlas;
+pub use atlas::{Event, atlas};
 mod collection;
 mod diary;
 mod guide;
@@ -528,6 +530,20 @@ pub(crate) fn section(cfg: &Config, date: NaiveDate) -> Result<Option<Section>, 
         articles,
         ..Default::default()
     }))
+}
+
+fn read_prefix(cfg: &Config, revision: u64, through: NaiveDate) -> Result<Vec<Part>, String> {
+    let mut run = load(cfg)?;
+    if revision != run.revision || through > today() || run.read_through.is_none_or(|d| through > d)
+    {
+        return Err("Choose an issue within your saved reading progress.".into());
+    }
+    let end = run.parts.partition_point(|p| p.date <= through);
+    if end == 0 || run.parts[end - 1].date != through {
+        return Err("Choose a scheduled issue.".into());
+    }
+    run.parts.truncate(end);
+    Ok(run.parts)
 }
 
 #[cfg(test)]

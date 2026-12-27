@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { platform } from "./platform";
 import { SerialCatchUp } from "./SerialCatchUp";
 import { SerialProfiles } from "./SerialProfiles";
@@ -11,9 +11,12 @@ import { serialOpening, validDates, type CatchRange, type Run, type SerialAction
 import type { CatalogEntry } from "./types";
 import "./serial.css";
 
+const SerialAtlas = lazy(() => import("./SerialAtlas"));
+
 export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "config">) {
   const { t, locale } = useI18n();
   const [books, setBooks] = useState<CatalogEntry[]>([]);
+  const [atlas, setAtlas] = useState(false);
   const [profiles, setProfiles] = useState(false);
   const [active, setActive] = useState<Run>();
   const [draft, setDraft] = useState<Run>();
@@ -32,6 +35,7 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState(false);
   useEffect(() => {
+    setAtlas(false);
     setProfiles(false);
     setActive(undefined);
     let live = true;
@@ -156,6 +160,18 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
     new Date(date + "T12:00:00").toLocaleDateString(DATE_LOCALE[locale], { month: "short", day: "numeric", year: "numeric" });
   const hasRun = active.parts.length > 0;
   const status = draft ? t("serial.preview") : active.complete ? t("serial.finished") : t("serial.scheduled");
+  if (atlas && hasRun)
+    return (
+      <Suspense fallback={<p>{t("cast.loading")}</p>}>
+        <SerialAtlas
+          key={JSON.stringify([paper, active.revision])}
+          paper={paper}
+          run={active}
+          format={format}
+          close={() => setAtlas(false)}
+        />
+      </Suspense>
+    );
   if (profiles && hasRun)
     return (
       <SerialProfiles
@@ -236,6 +252,11 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
           <small>{next.date}</small>
           <h2>{t("serial.title")}</h2>
         </div>
+        {hasRun && !draft && (
+          <button disabled={busy || disabled} onClick={() => setAtlas(true)}>
+            {t("atlas.title")}
+          </button>
+        )}
         {hasRun && !draft && (
           <button disabled={busy || disabled} onClick={() => setProfiles(true)}>
             {t("cast.title")}

@@ -194,6 +194,7 @@ pub fn run() {
             wrap::shelf_forget,
             wrap::shelf_set,
             wrap::daily_edit,
+            wrap::serial_atlas,
             wrap::serial_profiles,
             wrap::serial_collect,
             wrap::daily_serial,
