@@ -90,6 +90,25 @@ Use **Save reading aids** to change these settings on a running serial. The
 PDF and EPUB print reminders once per date, before the first part. The story
 appears before Sunday Magazine and stays outside the news limit and AI editor.
 
+**Catch-up edition.** Open **Daily → The Serial → Catch-up edition**.
+Under **Start after**, choose the last issue you finished. **Save my place**
+remembers it for this paper and serial. Deckle uses the dates on the schedule.
+It cannot tell whether you opened a delivery on your reader.
+
+Choose **Include through** to stop at any released issue. Without a bookmark
+Deckle suggests the seven calendar days ending with the latest released
+issue. **Last 7 days** returns to that range. Check the list of dates,
+original part numbers and estimated reading time, then choose **Save
+catch-up EPUB**. Transfer it like any other EPUB. The file includes all
+parts on each selected day and the saved reading aids once per issue.
+The opening recap can refer to the last issue before the gap. A seven-day
+span gets the cover *The Week You Missed*. The regular schedule stays put.
+
+After reading, choose **Mark through … as read**. Saving a file alone leaves
+your bookmark in place. To correct it, choose another date and save your
+place. To remove it, choose **From the beginning** and **Clear bookmark**.
+Replacing or stopping the run also clears its bookmark.
+
 **Collected edition.** On the last scheduled date, reopen The Serial and
 choose **Save collected EPUB**. The book includes the run’s cover, paper,
 dates, linked contents, story and closing imprint. It leaves out the daily

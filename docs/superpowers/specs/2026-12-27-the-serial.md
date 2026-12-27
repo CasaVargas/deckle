@@ -94,3 +94,34 @@ favor of the normal excerpts. Cite the preceding issue date in the preview and p
 configuration, revision and locked-edition guards. Restore removes the AI
 selection. Verify the May 15 failure by replay, run the full Dracula fixture
 offline, exercise real Ollama and inspect both states in the app and EPUB.
+
+### 0.18 — Catch-up editions
+
+A reader returning after a week away can save one portable EPUB from
+Daily → The Serial. Use the frozen run and the server's local date. No
+device telemetry, network generation, automatic sending or rescheduling.
+
+- Remember an optional last-read issue date per run. Let the reader set,
+  correct or clear it. New runs start without a bookmark. Only an explicit
+  action moves it. Delivery, export, preview and opening a file prove nothing
+  about reading progress.
+- Suggest the issues after that bookmark through the last released issue.
+  With no bookmark suggest the final seven calendar days ending at the
+  latest released issue. Let the reader adjust both boundaries, review the
+  included dates, parts and minutes, and mark through the end after reading.
+  Handle no releases and already caught up. Never list future issue titles
+  in this panel.
+- Include whole dates, in schedule order, preserving original numbering,
+  narrators and full text. Reuse the existing reading aids once per date,
+  grounded only in preceding issues, including the issue before the gap.
+  Add a dated cover, linked contents and closing marker distinct from the
+  final collection. Use “The Week You Missed” for a seven-day span.
+- Validate revision, range, released dates, path and no-clobber in the
+  existing desktop and browser export flow. Leave the collected edition
+  locked until the final date. Preserve schedule, approvals and guides.
+- Regression and browser rehearsal with Gutenberg Dracula from May 3,
+  2026. Read through September 18 and include through September 25.
+  Expect parts 106–120, six issue dates, no September 21, six parts on
+  September 25. Verify all links and text, aid boundaries, no later story,
+  bookmark persistence, restore and unchanged schedule. Capture inline PR
+  screenshots of planning, progress and the actual EPUB.

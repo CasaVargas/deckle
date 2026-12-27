@@ -38,3 +38,19 @@
 .serial-months button {background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:600;color:var(--fg);border-radius:4px}
 .serial-months button:is(:hover,[aria-pressed=true]) {background:var(--accent);color:var(--panel)}
 .serial-months sup {position:absolute;right:2px;top:-7px}
+
+.serial-catch {border-top:1px solid var(--line);margin-top:16px}
+.serial-catch summary {padding:12px 0;cursor:pointer;font-weight:600;color:var(--accent)}
+.serial-catch summary span {margin-left:12px;color:var(--muted);font-weight:400;font-size:14px}
+.serial-catch .serial-form {margin:4px 0 18px}
+.serial-catch .serial-form label {flex:1 1 175px}
+.serial-bundle {display:grid;grid-template-columns: 1fr 1fr;gap:24px;background:var(--panel);border-block:4px double var(--line);padding:22px}
+.serial-bundle section {text-align:center;align-self:center;overflow-wrap:anywhere}
+.serial-bundle small {font:600 12px system-ui;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.serial-bundle h3 {font:700 34px/1.12 var(--serif);margin:10px 0}
+.serial-bundle p {color:var(--muted);margin:8px 0 14px}
+.serial-bundle button {margin:4px;white-space:normal}
+.serial-bundle ol {padding:0;margin:0;max-height:268px;overflow:auto;align-self:center}
+.serial-bundle li {display:grid;grid-template-columns:1.15fr 1fr auto;gap:8px;padding:11px 4px;border-bottom:1px solid var(--line);font:15px/1.35 var(--serif);font-variant-numeric:tabular-nums}
+.serial-bundle time {font-weight:700}
+@container (max-width:740px) { .serial-bundle {grid-template-columns:1fr;padding:14px} }

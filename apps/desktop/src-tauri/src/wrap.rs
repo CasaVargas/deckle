@@ -93,8 +93,9 @@ pub async fn serial_collect(
     paper: Option<String>,
     revision: u64,
     to: String,
+    range: Option<deckle_digest::next::serial::CatchUp>,
 ) -> Result<(), String> {
-    blocking(move || deckle_app::next::serial_collect(paper, revision, to)).await
+    blocking(move || deckle_app::next::serial_collect(paper, revision, to, range)).await
 }
 
 #[tauri::command]

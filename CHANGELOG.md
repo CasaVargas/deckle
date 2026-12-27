@@ -7,7 +7,9 @@
   Catch up with excerpts and recent character cards. Local Ollama can pick
   sentences from the previous issue. Deckle verifies each pick against the
   book and restores the default excerpts if verification fails.
-  Save a collected EPUB on the final date.
+  Bookmark your last issue and save missed installments in a catch-up EPUB
+  with linked contents, recaps and character cards. The full collection opens
+  on the final date.
 
 - **Odd books import instead of stopping.** A MOBI book with the character U+E000 in its text,
   an EPUB whose date is written in another script (such as `日本語の日付`) when made into a

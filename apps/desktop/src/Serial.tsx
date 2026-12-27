@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useEffect, useState } from "react";
 import { platform } from "./platform";
+import { SerialCatchUp } from "./SerialCatchUp";
 import { SerialCalendar } from "./SerialCalendar";
 import { api } from "./api";
 import type { PenProps } from "./EditorsPen";
 import { DATE_LOCALE, useI18n } from "./i18n";
-import { validDates, type Run, type SerialAction } from "./serialPlan";
+import { serialOpening, validDates, type CatchRange, type Run, type SerialAction } from "./serialPlan";
 import type { CatalogEntry } from "./types";
 import "./serial.css";
 
@@ -47,14 +48,31 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
     };
   }, [paper]);
 
+  useEffect(() => {
+    if (draft || !active?.read_through) return;
+    const row = document.getElementById("serial-row-" + selected);
+    const list = row?.parentElement;
+    if (row && list) {
+      const box = row.getBoundingClientRect(),
+        bounds = list.getBoundingClientRect();
+      if (box.top < bounds.top || box.bottom > bounds.bottom) list.scrollTop += box.top - bounds.top;
+    }
+  }, [active, draft, selected]);
+
   function show(run: Run) {
     setActive(run);
     setExported(false);
     setReminder(!run.parts.length || run.recap ? "recap" : run.previous ? "lines" : "off");
     setCards(!run.parts.length || run.cards);
     setDraft(undefined);
-    const upcoming = run.parts.findIndex((p) => p.date >= next.date);
-    select(upcoming < 0 ? Math.max(0, run.parts.length - 1) : upcoming);
+    select(
+      serialOpening(
+        run.parts.map((p) => p.date),
+        run.read_through,
+        run.today,
+        next.date,
+      ),
+    );
     setConfirm(false);
   }
 
@@ -75,14 +93,16 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
         if (change.kind === "summary") select(change.index);
         onSaved();
       }
+      return true;
     } catch (e) {
       setError(String(e));
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
-  async function collect(run: Run) {
+  async function collect(run: Run, range?: CatchRange) {
     setBusy(true);
     setError("");
     setExported(false);
@@ -94,16 +114,23 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
           .slice(0, 72) || "The Serial";
       const suffix = platform.kind === "web" ? " " + Date.now() : "";
       const to = await platform.saveFile({
-        defaultName: title + " - " + t("serial.collected") + suffix + ".epub",
+        defaultName:
+          title +
+          " - " +
+          (range ? t("serial.catch") + " " + range.first + " - " + range.last : t("serial.collected")) +
+          suffix +
+          ".epub",
         filterName: "EPUB",
         extensions: ["epub"],
       });
-      if (!to) return;
-      await api.serialCollect(paper, run.revision, to);
+      if (!to) return false;
+      await api.serialCollect(paper, run.revision, to, range);
       await platform.afterSave(to);
-      setExported(true);
+      setExported(!range);
+      return true;
     } catch (e) {
       setError(String(e));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -296,6 +323,16 @@ export function Serial({ paper, next, disabled, onSaved }: Omit<PenProps, "confi
               ? t("serial.matches", { count: rows.filter((p) => p.detected).length })
               : t(valid ? (diary && bookOrder ? "serial.sequence" : "serial.hint") : "serial.invalid")}
           </p>
+        )}
+        {hasRun && !draft && (
+          <SerialCatchUp
+            preview={select}
+            key={active.title + active.parts[0].date}
+            run={active}
+            format={format}
+            save={(range) => collect(active, range)}
+            bookmark={(date) => request({ kind: "bookmark", revision: active.revision, date })}
+          />
         )}
         {part && (!draft || valid) && (
           <SerialCalendar

@@ -250,6 +250,10 @@ use deckle_digest::next::{pen, serial};
 #[derive(serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum SerialAction {
+    Bookmark {
+        revision: u64,
+        date: Option<deckle_digest::chrono::NaiveDate>,
+    },
     Summary {
         revision: u64,
         index: usize,
@@ -302,6 +306,7 @@ pub fn daily_serial(paper: Option<String>, change: SerialAction) -> Result<seria
             recap,
             cards,
         } => serial::aids(&cfg, revision, previous, recap, cards),
+        SerialAction::Bookmark { revision, date } => serial::bookmark(&cfg, revision, date),
         SerialAction::Read => serial::current(&cfg),
         SerialAction::Stop { revision } => serial::stop(&cfg, revision),
         SerialAction::Prepare {
@@ -327,10 +332,15 @@ pub fn daily_serial(paper: Option<String>, change: SerialAction) -> Result<seria
     }
 }
 
-pub fn serial_collect(paper: Option<String>, revision: u64, to: String) -> Result<(), String> {
+pub fn serial_collect(
+    paper: Option<String>,
+    revision: u64,
+    to: String,
+    range: Option<serial::CatchUp>,
+) -> Result<(), String> {
     let _guard = WRITER.lock().map_err(|_| "Edition editor unavailable")?;
     let cfg = config_at(&digest_path(), paper.as_deref())?;
-    serial::collect(&cfg, revision, Path::new(&to))
+    serial::export(&cfg, revision, Path::new(&to), range)
 }
 
 pub fn daily_magazine(

@@ -6,7 +6,7 @@ mod guide;
 pub mod local;
 use crate::{Article, Config, Section, config::Day, esc};
 use chrono::{Datelike, NaiveDate};
-pub use collection::collect;
+pub use collection::{CatchUp, collect, export};
 use deckle_core::{epub::EpubReader, inspect::inspect, state_file};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -15,6 +15,8 @@ use std::path::Path;
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Run {
+    #[serde(default)]
+    read_through: Option<NaiveDate>,
     revision: u64,
     title: String,
     author: String,
@@ -41,6 +43,8 @@ struct Part {
 
 #[derive(Serialize)]
 pub struct View {
+    today: NaiveDate,
+    read_through: Option<NaiveDate>,
     revision: u64,
     title: String,
     author: String,
@@ -119,6 +123,8 @@ impl Run {
             })
             .collect();
         View {
+            today: today(),
+            read_through: self.read_through,
             revision: self.revision,
             title: self.title.clone(),
             author: self.author.clone(),
@@ -151,6 +157,17 @@ fn today() -> NaiveDate {
     chrono::Utc::now()
         .with_timezone(&crate::tz::local_tz())
         .date_naive()
+}
+
+pub fn bookmark(cfg: &Config, revision: u64, date: Option<NaiveDate>) -> Result<View, String> {
+    let mut run = load(cfg)?;
+    if run.parts.is_empty()
+        || date.is_some_and(|d| d > today() || !run.parts.iter().any(|p| p.date == d))
+    {
+        return Err("Choose a released issue.".into());
+    }
+    run.read_through = date;
+    run.save(cfg, revision)
 }
 
 pub fn aids(
@@ -441,29 +458,36 @@ pub fn prepare_order(
     run.save(cfg, s.revision)
 }
 
+fn reminder(run: &Run, i: usize) -> String {
+    let p = &run.parts[i];
+    let date = p.date;
+    let mut body = p.guide.html(run.parts[..i].last().map(|prior| prior.date));
+    if run.previous
+        && i > 0
+        && run.parts[i - 1].date != date
+        && let Some(last) = run.parts[i - 1].paragraphs.last()
+    {
+        let mut tail = last.chars().rev().take(240).collect::<Vec<_>>();
+        tail.reverse();
+        let excerpt = tail.into_iter().collect::<String>();
+        let prefix = if excerpt.len() < last.len() {
+            "…"
+        } else {
+            ""
+        };
+        body.push_str(&format!(
+            "<p class=\"serial-recap\"><em>Previously · {prefix}{}</em></p>",
+            esc(&excerpt)
+        ));
+    }
+    body
+}
+
 pub(crate) fn section(cfg: &Config, date: NaiveDate) -> Result<Option<Section>, String> {
     let run = load(cfg)?;
     let mut articles = vec![];
     for (i, p) in run.parts.iter().enumerate().filter(|(_, p)| p.date == date) {
-        let mut body = p.guide.html(run.parts[..i].last().map(|prior| prior.date));
-        if run.previous
-            && i > 0
-            && run.parts[i - 1].date != date
-            && let Some(last) = run.parts[i - 1].paragraphs.last()
-        {
-            let mut tail = last.chars().rev().take(240).collect::<Vec<_>>();
-            tail.reverse();
-            let excerpt = tail.into_iter().collect::<String>();
-            let prefix = if excerpt.len() < last.len() {
-                "…"
-            } else {
-                ""
-            };
-            body.push_str(&format!(
-                "<p class=\"serial-recap\"><em>Previously · {prefix}{}</em></p>",
-                esc(&excerpt)
-            ));
-        }
+        let mut body = reminder(&run, i);
         for line in &p.paragraphs {
             body.push_str(&format!("<p>{}</p>", esc(line)));
         }

@@ -570,6 +570,7 @@ pub(crate) fn serial(
     paper: &str,
     span: &str,
     count: usize,
+    catch_up: Option<&str>,
 ) -> Result<Vec<u8>, String> {
     let f = fonts(Masthead::default())?;
     let mut c = Canvas::new(WIDTH, HEIGHT);
@@ -578,7 +579,11 @@ pub(crate) fn serial(
         c.centered(face, fit(face, size, text, width), y, text, BLACK)
     };
     center(&f.black, 128., 225., "The Serial");
-    center(&f.serif, 38., 320., "C O L L E C T E D   E D I T I O N");
+    if let Some(label) = catch_up {
+        center(&f.bold, 50., 320., &label.to_uppercase());
+    } else {
+        center(&f.serif, 38., 320., "C O L L E C T E D   E D I T I O N");
+    }
     let lines = wrap(&f.bold, 100., title, width, 6);
     let mut y = 820. - (lines.len() as f32 - 1.) * 56.;
     for line in lines {
