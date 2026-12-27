@@ -828,6 +828,12 @@ pub fn gather_with_editor(
     );
     newspaper::compose(&mut gathered.edition, &opts.history, &edits);
     edits.layout.reorder(&mut gathered);
+    match next::serial::section(cfg, date) {
+        Ok(section) => gathered.edition.sections.extend(section),
+        Err(error) => gathered
+            .notes
+            .push(format!("The Serial unavailable: {error}")),
+    }
     gathered.edition.sections.extend(magazine);
     if !opts.defer_edits {
         gathered.style_pictures();

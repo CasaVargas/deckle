@@ -323,8 +323,19 @@ const NO_PATHS: &[&str] = &[
     "wireless_status",
 ];
 
+#[test]
+fn serial_requires_a_book_inside_the_server_roots() {
+    let f = fixture();
+    refused(
+        &f,
+        "daily_serial",
+        json!({"paper":null,"change":{"kind":"prepare","start":"2027-01-01","minutes":0,"path":s(&f.outside.join("secret.epub"))}}),
+    );
+}
+
 /// Commands that take a path (or a target folder, or a saved folder) and check it.
 const CHECKED: &[&str] = &[
+    "daily_serial",
     "bind_books",
     "book_preflight",
     "cookbook_add",

@@ -35,6 +35,35 @@ deckle digest stop [--undo]         # skip the next scheduled paper, once (or re
 `deckle` you scheduled from, so schedule from a stable one: `cargo install --path crates/deckle-cli`.
 A Mac asleep at 5:30 builds the paper when it wakes. Logs: `~/Library/Logs/Deckle/`.
 
+## The Serial
+
+Open **Daily → The Serial** and pick a reflowable, DRM-free EPUB from Books.
+Choose a first edition and **One chapter** or a time from 5 to 30 minutes.
+**Preview schedule** shows the opening of each part. Choose the first and last
+parts to leave out a preface or endnotes. The first part you keep gets the
+first date. Check the dates before choosing **Schedule serial**.
+
+Deckle reads the text in spine order. A new chapter file or a level 1–3 heading
+starts a part. A book with unusual markup may split in unexpected places.
+Pictures and original styling stay in the source book. Timed parts use about
+200 words per minute and keep paragraphs together, even a long one. The limit
+is 1,500 parts and 16 MB of chapter markup.
+
+Dates start on the paper’s usual weekdays. For a novel told in letters, set
+the date beside each entry. Several can share a date. Choose days the paper
+will print. Missed days and later changes to the paper’s schedule don’t move
+the installments. Previewing the paper twice shows the same part.
+
+The PDF and EPUB print the story before Sunday Magazine. **Include previous
+closing lines** quotes up to 240 characters from the preceding part’s last
+paragraph. The last part closes with *The End*. The serial is outside the
+news limit and the AI editor.
+
+Each paper keeps one run in a private local `serial.json`, including its text.
+Moving the EPUB won’t interrupt it. Preview another schedule to replace it,
+or choose **Stop serial** and confirm to clear it. Locked editions and copies
+already built keep their stories.
+
 ## Press Room
 
 Open **Daily → Press Room**, pick a PDF size and choose **Review PDF**. Deckle

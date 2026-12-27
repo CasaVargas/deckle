@@ -122,7 +122,7 @@ enum Mode {
 }
 
 struct Loaded {
-    pen_revision: u64,
+    writing_revision: (u64, u64),
     mode: Mode,
     pdf: Mutex<Option<Arc<press::Cached>>>,
     id: u64,
@@ -179,15 +179,15 @@ fn load_proof(
     }
     let day = date.parse().map_err(|_| "Invalid edition date")?;
     let locked = deckle_digest::next::approval::exists(&cfg, day);
-    let pen_revision = if locked {
-        0
+    let writing_revision = if locked {
+        (0, 0)
     } else {
-        deckle_digest::next::pen::load(&cfg)?.revision
+        (pen::load(&cfg)?.revision, serial::revision(&cfg)?)
     };
     let last = || LAST.lock().unwrap_or_else(|e| e.into_inner());
     let loaded = if let Some(id) = snapshot {
         let Some(found) = last().clone().filter(|s| {
-            s.pen_revision == pen_revision
+            s.writing_revision == writing_revision
                 && s.mode == mode
                 && s.locked == locked
                 && s.id == id
@@ -208,7 +208,7 @@ fn load_proof(
             None => deckle_cli::gather_proof(&digest_path(), &cfg, day)?,
         };
         let fresh = Arc::new(Loaded {
-            pen_revision,
+            writing_revision,
             id,
             locked,
             mode,
@@ -245,7 +245,49 @@ fn prepare(
 }
 
 static WRITER: Mutex<()> = Mutex::new(());
-use deckle_digest::next::pen;
+use deckle_digest::next::{pen, serial};
+
+#[derive(serde::Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum SerialAction {
+    Read,
+    Stop {
+        revision: u64,
+    },
+    Prepare {
+        path: PathBuf,
+        start: deckle_digest::chrono::NaiveDate,
+        minutes: u16,
+        selection: Option<serial::Selection>,
+    },
+}
+
+pub fn daily_serial(paper: Option<String>, change: SerialAction) -> Result<serial::View, String> {
+    let _guard = WRITER.lock().map_err(|_| "Edition editor unavailable")?;
+    let cfg = config_at(&digest_path(), paper.as_deref())?;
+    match change {
+        SerialAction::Read => serial::current(&cfg),
+        SerialAction::Stop { revision } => serial::stop(&cfg, revision),
+        SerialAction::Prepare {
+            path,
+            start,
+            minutes,
+            selection,
+        } => {
+            if !path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("epub"))
+                || !crate::books::library_catalog(None)
+                    .entries
+                    .iter()
+                    .any(|r| r.entry.path == path)
+            {
+                return Err("Choose an EPUB from Books.".into());
+            }
+            serial::prepare(&cfg, &path, start, minutes, selection)
+        }
+    }
+}
 
 pub fn daily_magazine(
     paper: Option<String>,
@@ -304,7 +346,7 @@ pub fn daily_edit(
                         && s.gathered.edition.date == draft.date
                 })
                 .ok_or("Reload the preview before locking.")?;
-            if loaded.pen_revision != pen::load(&cfg)?.revision {
+            if loaded.writing_revision != (pen::load(&cfg)?.revision, serial::revision(&cfg)?) {
                 return Err("The writing changed. Reload the preview before locking.".into());
             }
             if edits != edits::load(&cfg, draft.date)? {

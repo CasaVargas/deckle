@@ -173,6 +173,8 @@ export const api = {
     listen<RunResult>("daily-finished", cb),
   scheduleGet: () => invoke<ScheduleStatus>("schedule_get"),
   scheduleSet: (at: string | null, paper: string | null = null) => invoke<ScheduleStatus>("schedule_set", { at, paper }),
+  dailySerial: (paper: string | null, change: import("./serialPlan").SerialAction) =>
+    invoke<import("./serialPlan").Run>("daily_serial", { paper, change }),
   dailyMagazine: (paper: string | null, change: MagazineAction & { revision: number; date: string }) =>
     invoke<PenBook>("daily_magazine", { paper, change }),
   dailyPen: (paper: string | null, change: PenChange | null = null) => invoke<PenBook>("daily_pen", { paper, change }),

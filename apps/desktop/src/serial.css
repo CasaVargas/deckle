@@ -1,0 +1,20 @@
+.serial fieldset { border:0; margin:0; padding:0; min-width:0 }
+.serial-form { display:flex; align-items:end; gap:16px; flex-wrap:wrap; margin:22px 0 }
+.serial-form label { flex:1 1 136px; min-width:0; color:var(--muted); font-size:13px }
+.serial-form label:first-child { flex-grow:2 }
+.serial select,.serial input[type=date] { box-sizing:border-box; padding:7px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--fg); font:inherit }
+.serial-form select,.serial-form input[type=date] { margin-top:6px; display:block; width:100% }
+.serial-grid { display:grid; grid-template-columns:minmax(320px, 40%) minmax(0,1fr); gap:30px; align-items:start; margin:24px 0 }
+.serial-index { max-height:54vh; overflow:auto }
+.serial-index > div { display:flex; align-items:center; border-bottom:1px solid var(--line); padding:6px 10px; gap:6px }
+.serial-index .current { box-shadow:inset 3px 0 var(--accent); background:color-mix(in srgb,var(--accent) 8%,transparent) }
+.serial-index button { flex:1; border:none; background:none; color:var(--fg); white-space:normal; overflow-wrap:anywhere; padding:8px; text-align:left }
+.serial-index strong { display:block; font:600 18px/1.25 var(--serif); margin-bottom:4px }
+.serial-index span { font-size:12px; color:var(--muted) }
+.serial article { text-align:center; padding:30px 8%; border-block:3px double; background:var(--panel); overflow-wrap:anywhere; font:17px var(--serif) }
+.serial article h3 { margin:16px 0 5px; font:600 36px/1.1 var(--serif) }
+.serial article div { font-size:28px; margin:16px; color:var(--accent) }
+.serial article h4 { font:600 23px var(--serif); margin:0 }
+.serial article p { text-align:left; font:18px/1.55 var(--serif) }
+.serial article p::first-letter { float:left; font-size:3.3em; line-height:.85; margin:5px 5px 0 0 }
+@container (max-width:740px) { .serial-grid { grid-template-columns:1fr } .serial-index { max-height:34vh } }

@@ -237,6 +237,12 @@ commands! { ctx;
     cover_fetch { large: String } => books::cover_fetch(large),
     daily_day_preview { day: DayConfig } => Ok(daily::daily_day_preview(day)),
     daily_edit { paper: Option<String>, date: String, change: deckle_digest::next::edits::Change } => next::daily_edit(paper,date,change),
+    daily_serial { paper: Option<String>, change:next::SerialAction } => {
+        if let next::SerialAction::Prepare { path, .. } = &change {
+            ctx.path(path.to_str().ok_or("Invalid book path")?)?;
+        }
+        next::daily_serial(paper,change)
+    },
     daily_magazine { paper: Option<String>, change:deckle_digest::next::magazine::Change } => next::daily_magazine(paper,change),
     daily_next { paper: Option<String> } => next::daily_next(paper),
     daily_next_refresh { paper: Option<String> } => next::daily_next_refresh(paper),
