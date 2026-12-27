@@ -18,6 +18,7 @@ export const ROOMS = [
   { key: "pen", title: "Editor’s Pen" },
   { key: "serial", titleKey: "serial.title" },
   { key: "magazine", title: "Sunday Magazine" },
+  { key: "archive", titleKey: "tm.title" },
   { key: "design", title: "Design studio" },
   { key: "press", title: "Press Room" },
   { key: "sections", title: "Sections" },

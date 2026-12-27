@@ -51,6 +51,7 @@ pub mod shelf;
 pub mod showers;
 pub mod sources;
 pub mod sun;
+pub mod time_machine;
 pub mod tz;
 pub mod web_book;
 

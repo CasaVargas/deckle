@@ -42,6 +42,9 @@
   every creator who wasn't an author. Only the authors are replaced now. Details read from a
   book also pass the editor's own check: a full timestamp is read as its date, `en_US` as
   `en-US`, and an ISBN that isn't one is left empty, so they no longer need retyping first.
+- **The Time Machine (0.20).** Open a historical first edition in Daily.
+  Browse four Chronicling America newspapers by date and page, zoom in,
+  search the machine transcription and bind selected pages into a separate EPUB.
 - **Sunday Magazine in the Daily.** Design a cover, arrange features, photo
   essays and recurring columns, and include the supplement in a Sunday’s PDF
   and EPUB with its own page numbers.

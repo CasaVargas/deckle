@@ -64,6 +64,7 @@ fn commands_refuse_paths_outside_the_roots_and_touch_nothing() {
     let f = fixture();
     let secret = s(&f.outside.join("secret.epub"));
     let folder = json!({ "kind": "folder", "path": s(&f.outside) });
+    refused(&f, "time_machine_export", json!({"ids":["a"],"to":secret}));
     refused(&f, "device_books", json!({ "target": folder }));
     refused(
         &f,
@@ -239,6 +240,7 @@ const NO_PATHS: &[&str] = &[
     "daily_day_preview",
     "daily_edit",
     "daily_magazine",
+    "time_machine",
     "daily_next",
     "daily_next_refresh",
     "daily_pen",
@@ -369,6 +371,7 @@ const CHECKED: &[&str] = &[
     "device_restore",
     "device_upgrades",
     "highlights_set",
+    "time_machine_export",
     "highlights_write",
     "import_articles",
     "inspect_books",

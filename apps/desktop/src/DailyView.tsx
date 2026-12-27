@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { Serial } from "./Serial";
 import { SundayMagazine } from "./SundayMagazine";
+import TimeMachine from "./TimeMachine";
 import { EditorsPen } from "./EditorsPen";
 // The Daily tab (Daily design §5c, Daily tab redesign §2–3), in tabs: Next edition (the paper so
 // far, when it goes to press, a link box and the week), Sections, Reading, Editions and Delivery,
@@ -797,6 +798,7 @@ export default function DailyView({
         {room === "serial" && (next ? <Serial key={paper} paper={arg} next={next} onSaved={loadNext} disabled={planLocked || editing || !!running || pressBusy} /> : <p role="status">{t("proof.loading")}</p>)}
         {room === "magazine" && (next ? <SundayMagazine photoPiece={photoPiece} config={draft} key={paper} paper={arg} next={next} onSaved={loadNext} disabled={planLocked || editing || !!running || pressBusy} /> : <p role="status">{t("proof.loading")}</p>)}
         {room === "pen" && (next ? <EditorsPen config={draft} photoPiece={photoPiece} key={paper} paper={arg} next={next} onSaved={loadNext} disabled={planLocked || editing || !!running || pressBusy} /> : <p role="status">{t("proof.loading")}</p>)}
+        {room === "archive" && <TimeMachine />}
         {room === "desk" && (next ?
           <EditorialDesk key={JSON.stringify([paper, next.date, next.locked])} paper={arg} next={next}
             desk={draft.desk} change={change} saving={saving} disabled={pressBusy || !!running || editing} />

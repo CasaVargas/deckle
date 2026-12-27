@@ -243,6 +243,36 @@ Deckle keeps one proof in memory. Opening another preview replaces it. Reload
 sources if the review expires. Reviewing sends nothing, leaves saved reading in
 place and does not add a copy to the archive.
 
+## The Time Machine
+
+Choose **Daily → The Time Machine**. The first visit opens the
+[New-York Tribune for April 16, 1912](https://www.loc.gov/resource/sn83030214/1912-04-16/ed-1/?sp=1),
+the morning after the Titanic sank. Step back to April 15 and forward to
+April 17 to see how reporting changed. Early figures can conflict.
+
+- Choose **Newspaper** to compare the *Tribune*, *The Sun*, the *Evening
+  Star* in Washington and *The San Francisco Call* on the same date.
+  Set **Issue date** and press **Open issue**. The date range is 1756–1930.
+  Each title covers only part of that range. Deckle asks for the first
+  edition and leaves missing days blank.
+- Use the page menu or arrows, zoom with **+** or **−**, and drag or
+  scroll to read a column. Press the percentage to reset to column width.
+  **Library of Congress** opens the source. **Transcript** searches
+  machine-read text on that page when available. Always check the scan,
+  especially for dates, casualty figures and column breaks.
+- **Add page** keeps a page in **My edition**. Choose a saved row to
+  reopen it, or × to remove it. **Save EPUB** writes 1–20 selected pages
+  in order, with a table of contents, source links, scans and available
+  transcripts. Desktop asks for a new filename. Web downloads the book
+  from Deckle/Exports. No reader connection is required.
+
+Only this window remembers your selection. Save before closing it.
+The server or desktop process keeps up to 40 pages or 96 MiB in memory.
+Reopen older pages if they expire. Export uses the cached copies offline.
+The archive runs independently of scheduled Daily editions.
+
+![The April 16 Tribune in The Time Machine](screenshots/time-machine/front.png)
+
 ## Sunday Magazine
 
 Choose **Daily → Sunday Magazine**. The arrows move one week at a time, starting

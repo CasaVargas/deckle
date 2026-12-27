@@ -80,6 +80,8 @@ finish. Deckle sets one each morning:
   your bookmark in a catch-up EPUB. The full collection opens on the final date.
 - **[Sunday Magazine](docs/daily.md#sunday-magazine).** Make a cover, write features
   and photo essays, and bring a column back each week with fresh copy.
+- **[The Time Machine](docs/daily.md#the-time-machine).** Open a historical newspaper by date,
+  zoom into the original scan, search its transcript and collect pages in an offline EPUB.
 - **[Photo Desk](docs/daily.md#photo-desk).** Illustrate an article or letter,
   crop photos and check how they’ll look in color or on e-ink.
 - **[Editor’s Pen](docs/daily.md#editors-pen).** Write your own articles and a
@@ -349,6 +351,7 @@ Converting and sending a book is offline. Deckle goes online only for:
 |---|---|---|
 | Update check (`latest.json` from this repo's Releases); the update itself only when you click Update | each launch | on |
 | Word Wise dictionary (12 MB, from this repo's Releases) | once, the first time a book gets Word Wise | on |
+| The Time Machine requests newspaper metadata, scans and available transcripts from the Library of Congress | when you open the room or request an uncached page | off until opened |
 | Editor’s Pen and Sunday Magazine in the web app send text to your Deckle server for preview and send the text and attached photos when you save | while writing or saving | desktop keeps it local |
 | Review PDF in the Press Room loads the Daily’s sources, including saved links | when you review an unlocked issue or reload sources | off until opened |
 | Review stories in the Editorial desk loads the Daily’s sources, including saved links | when you review an unlocked issue or reload sources | off until opened |
