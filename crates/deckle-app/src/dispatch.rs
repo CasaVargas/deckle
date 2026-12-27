@@ -238,8 +238,6 @@ commands! { ctx;
     daily_day_preview { day: DayConfig } => Ok(daily::daily_day_preview(day)),
     daily_edit { paper: Option<String>, date: String, change: deckle_digest::next::edits::Change } => next::daily_edit(paper,date,change),
     daily_magazine { paper: Option<String>, change:deckle_digest::next::magazine::Change } => next::daily_magazine(paper,change),
-    time_machine { paper:String,date:String,page:u32 } => deckle_digest::time_machine::read(paper,date,page),
-    time_machine_export { ids:Vec<String>,to:UiPath } => deckle_digest::time_machine::export(ids,to.write(ctx)?),
     daily_next { paper: Option<String> } => next::daily_next(paper),
     daily_next_refresh { paper: Option<String> } => next::daily_next_refresh(paper),
     daily_pen { paper: Option<String>, change:Option<deckle_digest::next::pen::Change> } => next::daily_pen(paper,change),
@@ -466,6 +464,8 @@ commands! { ctx;
     } else {
         commands::take_preloaded_target(&ctx.state)
     }),
+    time_machine { paper:String,date:String,page:u32 } => deckle_digest::time_machine::read(paper,date,page),
+    time_machine_export { ids:Vec<String>,to:UiPath } => deckle_digest::time_machine::export(ids,to.write(ctx)?),
     wireless_cancel { id: String } => crate::wireless::wireless_cancel(id),
     wireless_queue { reader: String, paths: Vec<UiPath> } =>
         crate::wireless::wireless_queue(reader, read_all(ctx, paths, UiPath::read)?),

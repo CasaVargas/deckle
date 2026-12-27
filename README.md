@@ -69,10 +69,10 @@ finish. Deckle sets one each morning:
   reader's library tile is today's paper. Ten masthead faces to choose from.
 - **[Press Room](docs/daily.md#press-room).** See every page of the PDF, open one
   to check the type and follow warnings straight to the page that needs a look.
-- **[The Time Machine](docs/daily.md#the-time-machine).** Open a historical newspaper by date,
-  zoom into the original scan, search its transcript and collect pages in an offline EPUB.
 - **[Sunday Magazine](docs/daily.md#sunday-magazine).** Make a cover, write features
   and photo essays, and bring a column back each week with fresh copy.
+- **[The Time Machine](docs/daily.md#the-time-machine).** Open a historical newspaper by date,
+  zoom into the original scan, search its transcript and collect pages in an offline EPUB.
 - **[Photo Desk](docs/daily.md#photo-desk).** Illustrate an article or letter,
   crop photos and check how they’ll look in color or on e-ink.
 - **[Editor’s Pen](docs/daily.md#editors-pen).** Write your own articles and a
