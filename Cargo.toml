@@ -81,3 +81,7 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# See vendor/keyring-3.6.3/DECKLE.md. Keep crypto-rust on the sync provider.
+[patch.crates-io]
+keyring = { path = "vendor/keyring-3.6.3" }
