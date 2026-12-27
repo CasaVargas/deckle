@@ -2,7 +2,10 @@
 
 Source, readme and licenses copied from the crates.io archive
 with SHA-256 `eebcc3aff044e5944a8fbaf69eb277d11986064cba30c468730e8b9909fb551c`.
-Only two trailing spaces on each of two doc comments were trimmed.
+The runtime source is unchanged apart from trailing whitespace in two
+doc comments. Omit the trailing upstream test modules and doctest hook
+along with their development dependencies. They are outside the Deckle
+test targets and include sample credentials for platform keystores.
 Compare Cargo.toml with Cargo.toml.orig. The local manifest omits examples,
 development dependencies and the unused asynchronous Secret Service stack.
 The upstream crypto-rust feature brings the optional async stack into

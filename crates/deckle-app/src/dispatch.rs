@@ -239,16 +239,6 @@ commands! { ctx;
     cover_fetch { large: String } => books::cover_fetch(large),
     daily_day_preview { day: DayConfig } => Ok(daily::daily_day_preview(day)),
     daily_edit { paper: Option<String>, date: String, change: deckle_digest::next::edits::Change } => next::daily_edit(paper,date,change),
-    serial_evidence { paper:Option<String>,revision:u64,through:deckle_digest::chrono::NaiveDate,action:deckle_digest::next::serial::evidence::Action } => next::serial_evidence(paper,revision,through,action),
-    serial_atlas { paper:Option<String>,revision:u64,through:deckle_digest::chrono::NaiveDate } => next::serial_atlas(paper,revision,through),
-    serial_profiles { paper:Option<String>,revision:u64,through:deckle_digest::chrono::NaiveDate } => next::serial_profiles(paper,revision,through),
-    serial_collect { paper:Option<String>,revision:u64,to:UiPath,range:Option<deckle_digest::next::serial::CatchUp> } => next::serial_collect(paper,revision,to.write(ctx)?,range),
-    daily_serial { paper: Option<String>, change:next::SerialAction } => {
-        if let next::SerialAction::Prepare { path, .. } = &change {
-            ctx.path(path.to_str().ok_or("Invalid book path")?)?;
-        }
-        next::daily_serial(paper,change)
-    },
     daily_magazine { paper: Option<String>, change:deckle_digest::next::magazine::Change } => next::daily_magazine(paper,change),
     daily_next { paper: Option<String> } => next::daily_next(paper),
     daily_next_refresh { paper: Option<String> } => next::daily_next_refresh(paper),
@@ -262,6 +252,12 @@ commands! { ctx;
     daily_save { config: Config, paper: Option<String> } => {
         crate::confine_saved::daily(ctx, &config, paper.as_deref())?;
         daily::daily_save(config, paper)
+    },
+    daily_serial { paper: Option<String>, change:next::SerialAction } => {
+        if let next::SerialAction::Prepare { path, .. } = &change {
+            ctx.path(path.to_str().ok_or("Invalid book path")?)?;
+        }
+        next::daily_serial(paper,change)
     },
     daily_setup {} => daily::daily_setup(),
     daily_state { paper: Option<String> } => Ok(daily::daily_state(paper)),
@@ -435,6 +431,10 @@ commands! { ctx;
     } else {
         daily::schedule_set(at, paper)
     },
+    serial_atlas { paper:Option<String>,revision:u64,through:deckle_digest::chrono::NaiveDate } => next::serial_atlas(paper,revision,through),
+    serial_collect { paper:Option<String>,revision:u64,to:UiPath,range:Option<deckle_digest::next::serial::CatchUp> } => next::serial_collect(paper,revision,to.write(ctx)?,range),
+    serial_evidence { paper:Option<String>,revision:u64,through:deckle_digest::chrono::NaiveDate,action:deckle_digest::next::serial::evidence::Action } => next::serial_evidence(paper,revision,through,action),
+    serial_profiles { paper:Option<String>,revision:u64,through:deckle_digest::chrono::NaiveDate } => next::serial_profiles(paper,revision,through),
     set_device_options { key: String, cde_override: Option<String>, verified_real_asin: bool } =>
         commands::set_device_options(&ctx.state, key, cde_override, verified_real_asin),
     set_illustrations_key { key: String } => if ctx.web && key == commands::MASKED_KEY {
