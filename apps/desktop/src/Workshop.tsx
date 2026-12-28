@@ -11,7 +11,7 @@ const labels = {
   surgeon: "The Book Surgeon",
   omnibus: "The Omnibus Builder",
 };
-type Tool = keyof typeof labels;
+export type Tool = keyof typeof labels;
 export type Design =
   | { tool: "rabbit"; topic: string; depth: number; minutes: number }
   | { tool: "surgeon" }
@@ -36,22 +36,24 @@ const hints = {
 const name = (path: string) => path.split(/[\\/]/).pop() || path;
 export default function Workshop({
   books,
+  initial,
   close,
   add,
 }: {
   books: BookState[];
+  initial: {tool:Tool; paths?:string[]};
   close: () => void;
   add: (paths: string[]) => Promise<void>;
 }) {
   const modal = useRef<HTMLDialogElement>(null);
-  const [tool, choose] = useState<Tool>("rabbit");
+  const [tool, choose] = useState<Tool>(initial.tool);
   const [topic, subject] = useState("");
   const [depth, levels] = useState(2);
   const [minutes, time] = useState(15);
   const [title, rename] = useState("");
   const [sans, typeface] = useState(false);
   const [paths, select] = useState(
-    books.filter((b) => /\.(pdf|epub)$/i.test(b.path)).map((b) => b.path),
+    initial.paths ?? books.filter((b) => /\.(pdf|epub)$/i.test(b.path)).map((b) => b.path),
   );
   const [file, pick] = useState(paths[0] || "");
   const [proof, show] = useState<Proof | null>(null);
