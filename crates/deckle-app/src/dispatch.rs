@@ -274,6 +274,9 @@ commands! { ctx;
     device_restore { target: RunTarget, dir: UiPath } =>
         kindle::device_restore(ctx.target(target)?, dir.read(ctx)?),
     device_upgrades { target: RunTarget } => upgrades::device_upgrades(ctx.target(target)?),
+    workshop_preview { design:deckle_digest::workshop::Design,paths:Vec<UiPath> } =>
+        books::workshop_preview(design,read_all(ctx,paths,UiPath::read)?),
+    workshop_save { id:String,to:UiPath } => deckle_digest::workshop::save(id,to.write(ctx)?),
     directors_cut { path:UiPath,design:deckle_digest::directors_cut::Design,to:Option<UiPath>,fingerprint:Option<String> } =>
         books::directors_cut(path.read(ctx)?,design,to.map(|p|p.write(ctx)).transpose()?,fingerprint),
     edition_preview { paper: Option<String> } => Ok(daily::edition_preview(paper)),

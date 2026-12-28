@@ -12,7 +12,7 @@ the route, length and sources. Package distinct paragraphs, linked chapters,
 a visual route, dated passages where available, a glossary and source credits.
 Keep a local snapshot for export. Attribute Wikipedia contributors, link the
 source and CC BY-SA license and identify edits. No unlicensed remote media or
-HTML. Network access is explicit and limited to Wikipedia. Surface missing results.
+HTML. Network access is explicit and limited to Wikipedia and Wikimedia Commons. Surface missing results.
 
 ## The Book Surgeon
 
@@ -37,3 +37,10 @@ Exercise deterministic source fixtures and real article retrieval, inspect
 generated EPUB spines, links, credits and content, verify no-clobber and invalid
 input behavior. Exercise all three flows in a running app with public or
 synthetic inputs and include screenshots in the PR.
+
+### Illustrated editions
+
+For the first few chapters also check Wikimedia Commons file pages and the
+corresponding upload.wikimedia.org image. Restrict to public-domain JPEGs,
+credit the file page, re-encode locally and omit unverified illustrations.
+Show a numbered diagram of the reading route even if no photos qualify.

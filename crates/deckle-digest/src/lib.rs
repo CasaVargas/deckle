@@ -54,6 +54,7 @@ pub mod sun;
 pub mod time_machine;
 pub mod tz;
 pub mod web_book;
+pub mod workshop;
 
 use std::path::{Path, PathBuf};
 

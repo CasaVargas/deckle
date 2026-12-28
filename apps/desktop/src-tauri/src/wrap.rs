@@ -1194,6 +1194,18 @@ pub async fn pen_drop(path: PathBuf) -> Result<String, String> {
 }
 
 #[tauri::command]
+pub async fn workshop_preview(
+    design: deckle_digest::workshop::Design,
+    paths: Vec<String>,
+) -> Result<deckle_digest::workshop::Proof, String> {
+    blocking(move || deckle_app::books::workshop_preview(design, paths)).await
+}
+#[tauri::command]
+pub async fn workshop_save(id: String, to: String) -> Result<(), String> {
+    blocking(move || deckle_digest::workshop::save(id, to)).await
+}
+
+#[tauri::command]
 pub async fn directors_cut(
     path: String,
     design: deckle_digest::directors_cut::Design,
