@@ -3,6 +3,55 @@
 The README has the overview. This page lists everything Deckle turns into a book, and the book
 styles.
 
+## Book tools
+
+Open **Books → Book tools** on desktop or the web. Preview an edition, then
+**Save EPUB**. **Add to Books** queues the new file for your reader. Originals
+stay untouched. Previews are temporary, up to six at a time for 30 minutes.
+Rebuild an expired preview before saving.
+
+### The Rabbit Hole
+
+Start with an English Wikipedia article title such as *Titanic*. Choose one to
+three levels and a 5, 15, 30 or 60 minute reading budget. **Build preview**
+contacts English Wikipedia and Wikimedia Commons. Deckle follows up to nine
+articles in total, removes duplicate paragraphs and selects whole paragraphs
+at roughly 220 words a minute. Expand **Read opening** to sample each chapter.
+
+The offline EPUB includes a reading map, links between chapters, a glossary,
+source credits, and dated excerpts when at least two different years turn up.
+Dates come from the text and can refer to later commentary. Illustrations
+depend on available public-domain Commons photographs. The text is excerpted
+from Wikipedia contributors under CC BY-SA 4.0. Source links lead to the
+article histories. Try a more specific title if the starting page is ambiguous.
+
+### The Book Surgeon
+
+Pick a text PDF or reflowable EPUB. **Review repairs** compares examples of
+broken lines, split dialogue, missing navigation and repeated running heads.
+For PDFs the first comparison shows extracted lines against reflowed prose.
+The estimate out of 100 deducts points for these detected problems and likely
+OCR errors. It cannot judge the accuracy of the original text. Suspicious
+spellings are flagged and left intact.
+
+Save a separate text edition when the samples look right. The Surgeon assumes
+English prose. It can misread poetry, numbers or intentional repetition. It
+omits artwork, original styles and note links. Image-only pages need OCR
+before import.
+
+### The Omnibus Builder
+
+Start with queued EPUBs or **Add EPUBs**. Name the collection, choose serif
+or sans serif, then use the arrows to arrange 2–20 reflowable volumes (up to
+256 MiB total). Each gets a title page and its original cover when available.
+The contents include the books and their first two navigation levels.
+
+**Where we left off** quotes the preceding volume's ending. Expand it only
+after reading that volume. The character index links likely names to their
+volumes. Name matching runs locally and may split aliases or miss characters.
+For a simple collection that keeps each book's typography, use **Bind into
+one book**.
+
 ## The Director’s Cut
 
 In **Books**, select an EPUB and choose **Edit details → Director’s Cut**.

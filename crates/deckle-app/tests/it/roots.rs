@@ -79,6 +79,12 @@ fn commands_refuse_paths_outside_the_roots_and_touch_nothing() {
     refused(&f, "inspect_books", json!({ "paths": [secret] }));
     let design =
         json!({"imprint":"Press","plate":0,"green":false,"initials":true,"illustrated":true});
+    refused(
+        &f,
+        "workshop_preview",
+        json!({"design":{"tool":"surgeon"},"paths":[secret]}),
+    );
+    refused(&f, "workshop_save", json!({"id":"x","to":secret}));
     refused(&f, "directors_cut", json!({"path":secret,"design":design}));
     refused(
         &f,
@@ -356,6 +362,8 @@ const CHECKED: &[&str] = &[
     "daily_serial",
     "serial_collect",
     "bind_books",
+    "workshop_preview",
+    "workshop_save",
     "directors_cut",
     "book_preflight",
     "cookbook_add",

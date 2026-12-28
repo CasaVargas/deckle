@@ -487,6 +487,9 @@ commands! { ctx;
         crate::wireless::wireless_set_password(password),
     wireless_status {} => Ok(crate::wireless::wireless_status()),
     words_anki { target: RunTarget, to: UiPath } => kindle::words_anki(ctx.target(target)?, to.write(ctx)?),
+    workshop_preview { design:deckle_digest::workshop::Design,paths:Vec<UiPath> } =>
+        books::workshop_preview(design,read_all(ctx,paths,UiPath::read)?),
+    workshop_save { id:String,to:UiPath } => deckle_digest::workshop::save(id,to.write(ctx)?),
 }
 
 /// A KOReader plugin's source: a name, a GitHub repository, or a zip or folder on disk, which
