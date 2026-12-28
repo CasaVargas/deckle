@@ -23,6 +23,9 @@ export function coverRequest(c: CoverChoice | null): CoverRequest {
 }
 
 export const api = {
+  workshopPreview: (design: import("./Workshop").Design, paths: string[]) =>
+    invoke<import("./Workshop").Proof>("workshop_preview", { design, paths }),
+  workshopSave: (id: string, to: string) => invoke<void>("workshop_save", { id, to }),
   directorsCut: (path: string, design: import("./cutDesign").Design, to: string | null = null, fingerprint: string | null = null) =>
     invoke<import("./cutDesign").Proof>("directors_cut", { path, design, to, fingerprint }),
   appVersion: () => invoke<string>("app_version"),

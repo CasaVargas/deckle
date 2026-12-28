@@ -10,6 +10,7 @@ import SettingsView, { type SettingsPage } from "./SettingsView";
 import BookDrawer, { type DrawerTab } from "./BookDrawer";
 import { presetSettings } from "./presets";
 import { setWatchError } from "./watchStatus";
+import Workshop from "./Workshop";
 import BindPanel from "./BindPanel";
 import Library from "./Library";
 import { bindable } from "./bindList";
@@ -134,6 +135,7 @@ function Deckle() {
   const [kindleQuery, setKindleQuery] = useState("");
   /** The picked Kindle's free space, once the Kindle tab has read it. */
   const [kindleFree, setKindleFree] = useState<number | null>(null);
+  const [workshop, setWorkshop] = useState(false);
   const [bindOpen, setBindOpen] = useState(false);
   const [binding, setBinding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -713,6 +715,7 @@ function Deckle() {
               {device && kindleFree != null && <span className="muted">{size(kindleFree)} free</span>}
             </div>
           )}
+          {tab === "books" && <button className="ghost" onClick={() => setWorkshop(true)} disabled={busy}>Book tools</button>}
           {tab === "books" && (
             <div className="split">
               <button className="ghost with-icon" aria-haspopup="menu" aria-expanded={addOpen} onClick={() => setAddOpen((o) => !o)} disabled={busy}>
@@ -804,6 +807,7 @@ function Deckle() {
         )}
         {tab === "kindle" && reader && <ReaderView key={reader.key} reader={reader} onNotice={setNotice} />}
         {tab === "kindle" && !reader && <KindleView target={deviceTarget} targetKey={targetKey} device={device ?? null} busy={busy} onResend={resendFromLibrary} onNotice={setNotice} onRenamed={refreshDevices} query={kindleQuery} onFree={setKindleFree} />}
+        {tab === "books" && workshop && <Workshop books={books} close={() => setWorkshop(false)} add={addPaths} />}
         {tab === "books" && articleOpen && (
           <ArticleField
             ref={articleInput}
