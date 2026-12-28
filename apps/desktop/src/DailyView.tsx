@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { createPortal } from "react-dom";
 import { Serial } from "./Serial";
 import { SundayMagazine } from "./SundayMagazine";
 import TimeMachine from "./TimeMachine";
@@ -61,11 +62,13 @@ function host(url: string | null): string {
 }
 
 export default function DailyView({
+  rooms,
   onNotice,
   initialRoom,
   onRoomTaken,
   onOpenSettings,
 }: {
+  rooms?: HTMLElement | null;
   onNotice: (m: string) => void;
   /** A room to open on (the Cookbook's Delivery note links to Delivery); `onRoomTaken` says it was used. */
   initialRoom?: Room | null;
@@ -600,17 +603,23 @@ export default function DailyView({
       </button>
     </form>
   );
+  const chooseRoom = (key: Room) => { setPhotoPiece(undefined); setRoom(key); };
+  const roomLabel = (r: (typeof ROOMS)[number]) => "titleKey" in r ? t(r.titleKey) : labels[r.key] ?? r.title;
   const waiting = reading.filter((e) => e.state === "pending").length;
 
   return (
     <div className="daily-view">
       <nav className="kindle-tabs daily-tabs" aria-label="Daily">
         {switcher}
-        {ROOMS.map((r) => (
-          <button key={r.key} disabled={pressBusy} className={room === r.key ? "on" : ""} aria-current={room === r.key ? "page" : undefined} onClick={() => { setPhotoPiece(undefined); setRoom(r.key); }}>
-            {"titleKey" in r ? t(r.titleKey) : labels[r.key] ?? r.title}
-          </button>
-        ))}
+        <select className="room-picker" aria-label="Daily section" disabled={pressBusy} value={room} onChange={e=>chooseRoom(e.target.value as Room)}>
+          {ROOMS.map(r=><option key={r.key} value={r.key}>{roomLabel(r)}</option>)}
+        </select>
+        {rooms && createPortal(<nav aria-label="Daily sections">
+          <h3>Daily</h3>
+          {ROOMS.map(r=><button key={r.key} disabled={pressBusy} className="nav-item" aria-current={room === r.key ? "page" : undefined} onClick={()=>chooseRoom(r.key)}>
+            {roomLabel(r)}
+          </button>)}
+        </nav>, rooms)}
       </nav>
 
       <div className="daily">

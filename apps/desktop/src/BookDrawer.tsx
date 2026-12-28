@@ -52,7 +52,7 @@ export default function BookDrawer({ book, entry, plan, settings, cover, initial
   const preset = settings.book_presets[path];
   settings = presetSettings(settings, path);
   const previewable = !!book && book.mode !== "error" && book.mode !== "ready";
-  const [tab, setTab] = useState<DrawerTab>(previewable || initialTab === "details" ? initialTab : "details");
+  const [tab, setTab] = useState<DrawerTab>(previewable || initialTab === "details" || initialTab === "cut" ? initialTab : "details");
 
   // Details: what's saved, what's typed, and the prompt when closing with changes.
   const [saved, setSaved] = useState<Draft>(() => draftFrom(entry, book));

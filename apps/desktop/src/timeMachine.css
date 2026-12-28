@@ -8,7 +8,7 @@
 .tm label {gap:6px}
 .tm select,.tm input {border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:8px;font:normal 14px system-ui;min-width:0;max-width:100%;box-sizing:border-box}
 .tm-step {display:grid;grid-template-columns:auto 1fr auto;gap:5px}
-.tm-step button:nth-child(2),.tm-tools button[aria-pressed=true] {background:#234f45;color:white;border-color:#234f45}
+.tm-step button:nth-child(2),.tm-tools button[aria-pressed=true] {background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
 .tm aside .tm-trip {background:transparent;border:1px dashed var(--line);box-shadow:none;font:italic 16px var(--serif)}
 .tm-list {border-top:1px solid var(--line);padding-top:14px}
 .tm-list>div {display:flex;align-items:center;border-bottom:1px dotted var(--line)}
@@ -23,7 +23,7 @@
 .tm-tools span {flex:1}
 .tm-tools button,.tm-tools select {font-size:13px;padding:6px 10px}
 .tm-reader>[role] {margin:auto;text-align:center;font:20px var(--serif);padding:24px}
-.tm-scan {overflow:auto;cursor:grab;background:#b7afa1;border:1px solid var(--line);border-radius:5px;overscroll-behavior:contain;min-height:0}
+.tm-scan {overflow:auto;cursor:grab;background:var(--line);border:1px solid var(--line);border-radius:5px;overscroll-behavior:contain;min-height:0}
 .tm-scan:active {cursor:grabbing}
 .tm-scan img {display:block;margin:auto;max-width:none;user-select:none}
 .tm-ocr {display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:7px}
