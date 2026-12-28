@@ -29,7 +29,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/readme/hero.jpg" width="960" alt="Daily’s Next edition with a selected headline, Make lead story, a 30-page estimate and a 5:30 am press time. Fictional edition.">
+  <img src="docs/screenshots/readme/hero.jpg" width="960" alt="Daily with a fictional Linden Falls front page, a selected lead story and a 32-page estimate.">
+  <br><sub>Deckle 0.20 on the web. App screenshots use sample data and simulated readers.</sub>
 </p>
 
 Choose your town, feeds and interests. Save an article during the day and see it on tomorrow's
@@ -149,12 +150,15 @@ Every setting is in [docs/daily.md](docs/daily.md).
 
 ## Books
 
-<p align="center">
-  <img src="docs/screenshots/readme/books-library.jpg" alt="The Books tab: a library of public-domain novels with their covers, beside the To send queue, ready for a Kindle Paperwhite">
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme/books-dark.jpg">
+  <img src="docs/screenshots/readme/books-library.jpg" alt="Twelve public-domain novels in Books with the sidebar open and the delivery queue collapsed.">
+</picture>
 
-Browse by cover or group books by series to see which volumes are missing. Drop books into
-**To send**, select your reader and press **Send**. Deckle prepares EPUBs, Word documents,
+Browse by cover or switch to **List view** and sort by title or author. Group a series
+to see missing volumes. Open **Inspector** to check a book’s details or take a selection
+straight into a book tool. Expand **To send** to review the queue, pick your reader
+and press **Send**. Deckle prepares EPUBs, Word documents,
 PDFs and notes for the reader you chose.
 
 **[The Director’s Cut](docs/books.md#the-directors-cut)** makes a collector’s edition from a
@@ -178,7 +182,7 @@ For a Kindle, Deckle can add:
 
 <table>
   <tr>
-    <td width="38%"><img src="docs/screenshots/readme/books-drawer.jpg" alt="The Details tab for Pride and Prejudice, with Jane Austen as the author, a description, publication year and tags."></td>
+    <td width="38%"><img src="docs/screenshots/readme/books-drawer.jpg" alt="Dracula selected in the sortable list, with its cover, details and book tools in the inspector."></td>
     <td>
       <b>Details.</b> Open a book to edit its title, authors, series, description and tags.
       Deckle saves these edits in its library copy. Ask Open Library for missing details

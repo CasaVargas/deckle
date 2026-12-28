@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+## 0.20.0 — browse by cover or list and open book tools from the inspector
+
+### Books
+
+- Give covers the full window or switch to a list sorted by title or author.
+  Group a series to see gaps and keep its volumes in reading order.
+- Open **Inspector** to check a book’s cover and details, edit its metadata,
+  or take an EPUB straight into The Director’s Cut or The Book Surgeon.
+  Select several EPUBs to start The Omnibus Builder in the order you picked.
+- **To send** folds into a bar at the bottom of the library. Expand it to
+  review the queue, edit individual books, export or bind a collection.
+  With no library configured, Books still opens on the file drop area.
+
+### Across Deckle
+
+- Move between Books, Daily, Cookbook, Puzzles, Devices and Settings from
+  one sidebar. Daily puts its sections there too, with a section picker
+  when the sidebar is collapsed or the window is narrow.
+- Desktop and web follow your system’s light or dark appearance. The new
+  graphite theme keeps cover art and printed previews in their own colours.
+- Deckle remembers your sidebar, grid or list, series grouping and inspector
+  on this computer. Narrow windows have compact navigation and a full-width
+  inspector.
+
+[See the new library and inspector](https://github.com/CasaVargas/deckle/blob/v0.20.0/README.md#books).
+
 ## 0.19.0 — turn Wikipedia into a book, repair a rough conversion and collect a whole series
 
 Open **Books → Book tools** on desktop or the web. Preview a new edition,
