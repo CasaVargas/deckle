@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+## 0.19.0 — turn Wikipedia into a book, repair a rough conversion and collect a whole series
+
+Open **Books → Book tools** on desktop or the web. Preview a new edition,
+save it as an EPUB, then choose **Add to Books** to send it to your reader.
+Your original files stay untouched.
+
+### The Rabbit Hole
+
+- Pick an English Wikipedia topic, follow links up to three levels deep and
+  choose a reading budget from 5 to 60 minutes. Try *Titanic* for 15 minutes
+  to explore the ship, the iceberg and the sinking.
+- Read up to nine linked articles offline, with a reading map, glossary,
+  source credits and dated passages when available. Deckle includes
+  public-domain illustrations when it can verify them on Wikimedia Commons.
+- Expand a chapter to sample its opening before saving. Building an edition
+  contacts Wikipedia and Wikimedia Commons.
+
+### The Book Surgeon
+
+- Repair split paragraphs and dialogue, remove repeated headers and page
+  numbers, and rebuild chapter navigation from a text PDF or reflowable EPUB.
+- Compare before and after samples and see how the estimated quality score
+  changes. Deckle flags possible OCR mistakes and keeps the original spelling.
+- The repaired copy is designed for English prose. It omits artwork, layout
+  and note links. Image-only scans need OCR first.
+
+### The Omnibus Builder
+
+- Arrange 2–20 reflowable EPUBs in reading order. Give the collection a
+  shared typeface and nested contents, with title pages and original covers
+  where available.
+- Open **Where we left off** to read an excerpt from the previous volume.
+  A character index links likely names to the books they appear in.
+  Aliases can appear separately.
+
 ## 0.18.0 — read a novel by diary date, design a collector’s edition and explore historical newspapers
 
 ### The Serial
