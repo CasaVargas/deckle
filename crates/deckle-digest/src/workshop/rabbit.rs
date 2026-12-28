@@ -200,7 +200,7 @@ fn explore(
     let mut remaining = minutes * 220;
     let mut plates = vec![];
     let mut illustrated = HashSet::new();
-    let mut route = diagram(&articles) + "<p>Follow the branches or read straight through.</p>";
+    let mut route = String::from("<p>Follow the branches or read straight through.</p>");
     let link = |i: usize| {
         format!(
             r#"<a href="p{}.xhtml">{}</a>"#,
@@ -316,6 +316,13 @@ fn explore(
             esc(&a.title)
         ));
     }
+    route.insert_str(
+        0,
+        &format!(
+            r#"<img src="plate{}.jpg" alt="Reading map. Chapter links follow below."/>"#,
+            plates.len()
+        ),
+    );
     pages.insert(0, ("Reading map".into(), route));
     if dates.len() >= 2 {
         pages.push((
@@ -347,6 +354,7 @@ fn explore(
             ),
         );
     }
+    plates.push(diagram(&articles)?);
     edition(out, &proof, "Wikipedia contributors", "en", pages, plates)?;
     Ok(proof)
 }
@@ -410,29 +418,42 @@ fn photo(agent: &ureq::Agent, key: &str) -> Option<(String, Vec<u8>)> {
     Some((credit, crate::article::master_photo(&bytes)?))
 }
 
-fn diagram(articles: &[Article]) -> String {
-    let height = articles.len() * 52;
-    let mut svg = format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 {height}" width="100%" role="img" aria-label="Chapter connections"><rect width="600" height="{height}" fill="white"/>"#
-    );
-    let mut xs = vec![26; articles.len()];
+// An inline SVG here makes Kindle Previewer 4 refuse Enhanced Typesetting.
+// Keep the diagram separate from the accessible, linked reading order.
+fn diagram(articles: &[Article]) -> Result<Vec<u8>, String> {
+    use crate::cover::{Canvas, width_of};
+    let font =
+        ab_glyph::FontRef::try_from_slice(include_bytes!("../../fonts/OldStandard-Regular.ttf"))
+            .map_err(err)?;
+    let mut canvas = Canvas::new(1160, articles.len() as u32 * 100);
+    let mut xs = vec![48.0; articles.len()];
     for (i, a) in articles.iter().enumerate() {
-        let y = i * 52 + 26;
+        let y = i as f32 * 100.0 + 50.;
         if i != 0 {
             let px = xs[a.parent];
-            xs[i] = px + 40;
-            svg.push_str(&format!(
-                r#"<path d="M{px} {}V{y}h40" stroke="gray" stroke-width="2" fill="none"/>"#,
-                a.parent * 52 + 26
-            ));
+            xs[i] = px + 78.;
+            canvas.line((px, a.parent as f32 * 100. + 82.), (px, y), 3., 80);
+            canvas.line((px, y), (xs[i], y), 3., 80);
         }
         let x = xs[i];
-        let label = a.title.chars().take(34).collect::<String>();
-        svg.push_str(&format!(r#"<circle cx="{x}" cy="{y}" r="18" fill="black"/><text x="{x}" y="{}" text-anchor="middle" fill="white" font-size="20">{}</text><text x="{}" y="{}" font-size="22" fill="black">{}</text>"#,y+7,i+1,x+30,y+7,esc(&label)));
+        canvas.fill(x - 32., y - 32., x + 32., y + 32., 0);
+        canvas.text(&font, 47., x - 11., y + 14., &(i + 1).to_string(), 255);
+        let mut label = a.title.chars().take(48).collect::<String>();
+        if label.len() < a.title.len() {
+            label.push('…');
+        }
+        let size = (46. * (1095. - x) / width_of(&font, 46., &label)).min(46.);
+        canvas.text(&font, size, x + 52., y + size * 0.32, &label, 0);
     }
-    svg + "</svg>"
+    let mut bytes = vec![];
+    canvas
+        .img
+        .write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(
+            &mut bytes, 92,
+        ))
+        .map_err(err)?;
+    Ok(bytes)
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -450,7 +471,14 @@ mod tests {
         let mut reader = EpubReader::open(&path).unwrap();
         let nav = reader.read_string("nav.xhtml").unwrap();
         assert!(nav.contains("Sources &amp; license") && nav.contains("Dates in the text"));
-        assert!(reader.read_string("p0.xhtml").unwrap().contains("<svg"));
+        let map = reader.read_string("p0.xhtml").unwrap();
+        assert!(map.contains("plate0.jpg") && !map.contains("<svg"));
+        assert!(
+            reader
+                .read_bytes("plate0.jpg")
+                .unwrap()
+                .starts_with(&[255, 216])
+        );
         assert!(!reader.read_string("p2.xhtml").unwrap().contains("In 1913"));
         assert!(reader.read_string("p5.xhtml").unwrap().contains("CC BY-SA"));
         assert!(inspect(&path).unwrap().spine.len() >= 6);

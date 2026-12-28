@@ -378,13 +378,8 @@ fn edition(
     let mut links = String::new();
     let mut spine = String::new();
     for (i, (name, body)) in pages.into_iter().enumerate() {
-        let props = if body.contains("<svg ") {
-            r#" properties="svg""#
-        } else {
-            ""
-        };
         manifest.push_str(&format!(
-            r#"<item id="p{i}" href="p{i}.xhtml" media-type="application/xhtml+xml"{props}/>"#
+            r#"<item id="p{i}" href="p{i}.xhtml" media-type="application/xhtml+xml"/>"#
         ));
         links.push_str(&format!(
             r#"<li><a href="p{i}.xhtml">{}</a></li>"#,
